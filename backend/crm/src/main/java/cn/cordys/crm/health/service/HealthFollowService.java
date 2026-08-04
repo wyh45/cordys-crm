@@ -1,8 +1,11 @@
 package cn.cordys.crm.health.service;
 
 import cn.cordys.common.uid.IDGenerator;
+import cn.cordys.crm.health.constant.ContactStatus;
 import cn.cordys.crm.health.domain.HealthFollowRecord;
+import cn.cordys.crm.health.domain.HealthRemark;
 import cn.cordys.mybatis.BaseMapper;
+import cn.cordys.security.SessionUtils;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +21,9 @@ public class HealthFollowService {
 
     @Resource
     private BaseMapper<HealthFollowRecord> followMapper;
+
+    @Resource
+    private BaseMapper<HealthRemark> remarkMapper;
 
     public Map<String, Object> listFollowRecords(int pageNum, int pageSize) {
         HealthFollowRecord criteria = new HealthFollowRecord();
@@ -89,19 +95,41 @@ public class HealthFollowService {
     }
 
     @Transactional
-    public void recordPhoneContact(String archiveId, int followIntervalDays) {
+    public void recordPhoneContact(String archiveId, String status, int followIntervalDays, String remark, Long freezeMs) {
+        String normalized = ContactStatus.normalize(status);
         HealthFollowRecord record = new HealthFollowRecord();
         record.setId(IDGenerator.nextStr());
         record.setCustomerId(archiveId);
         record.setFollowDate(System.currentTimeMillis());
         record.setFollowType("PHONE_FOLLOW");
-        record.setFollowResult("已联系");
-        long intervalMs = (long) followIntervalDays * 24 * 60 * 60 * 1000;
-        record.setNextFollowDate(System.currentTimeMillis() + intervalMs);
-        record.setCreateUser("system");
-        record.setCreateTime(System.currentTimeMillis());
-        record.setUpdateTime(System.currentTimeMillis());
+        record.setContactStatus(normalized);
+        String result = ContactStatus.label(normalized);
+        if (remark != null && !remark.isBlank()) {
+            result = result + "：" + remark;
+        }
+        record.setFollowResult(result);
+        long now = System.currentTimeMillis();
+        long ms = freezeMs != null && freezeMs > 0 ? freezeMs : ContactStatus.freezeMs(normalized, followIntervalDays);
+        record.setNextFollowDate(now + ms);
+        record.setCreateUser(SessionUtils.getUserId());
+        record.setCreateTime(now);
+        record.setUpdateTime(now);
         followMapper.insert(record);
+
+        if (freezeMs != null && freezeMs > 0) {
+            HealthRemark remind = new HealthRemark();
+            remind.setId(IDGenerator.nextStr());
+            remind.setCustomerId(archiveId);
+            remind.setTitle("电话随访未接通");
+            remind.setContent(remark != null && !remark.isBlank() ? remark : null);
+            remind.setRemindTime(now + ms);
+            remind.setSource("PHONE_FOLLOW");
+            remind.setStatus("PENDING");
+            remind.setCreateUser(SessionUtils.getUserId());
+            remind.setCreateTime(now);
+            remind.setUpdateTime(now);
+            remarkMapper.insert(remind);
+        }
     }
 
     @Transactional
@@ -149,6 +177,14 @@ public class HealthFollowService {
                 && latestPhone.getNextFollowDate() > now);
             status.put("phoneCooldownUntil", latestPhone != null && latestPhone.getNextFollowDate() != null
                 ? latestPhone.getNextFollowDate() : 0);
+            status.put("phoneContactStatus", latestPhone != null ? latestPhone.getContactStatus() : null);
+            status.put("phoneFollowCount", (int) all.stream()
+                .filter(rr -> aid.equals(rr.getCustomerId())
+                    && ("PHONE_FOLLOW".equals(rr.getFollowType()) || "电话".equals(rr.getFollowType())))
+                .count());
+            status.put("smsFollowCount", (int) all.stream()
+                .filter(rr -> aid.equals(rr.getCustomerId()) && "SMS_FOLLOW".equals(rr.getFollowType()))
+                .count());
 
             result.put(aid, status);
         }

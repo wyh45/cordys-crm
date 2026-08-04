@@ -70,6 +70,7 @@ public class HealthFollowRuleController {
         private String ruleName;
         private String followMethod;
         private int followInterval;
+        private String intervalUnit;
         private String archiveId;
         private String archiveNo;
         private String customerName;

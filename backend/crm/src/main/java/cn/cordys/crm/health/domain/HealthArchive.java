@@ -71,4 +71,7 @@ public class HealthArchive extends BaseModel {
     @Schema(description = "血糖(mmol/L)")
     private java.math.BigDecimal bloodSugar;
 
+    @Schema(description = "单位/团体")
+    private String unit;
+
 }

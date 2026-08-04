@@ -60,4 +60,13 @@ public class HealthFollowRule extends BaseModel {
 
     @Schema(description = "随访间隔天数")
     private Integer followInterval;
+
+    @Schema(description = "年龄下限(含)")
+    private Integer ageMin;
+
+    @Schema(description = "年龄上限(含)")
+    private Integer ageMax;
+
+    @Schema(description = "间隔单位 DAY/HOUR/MINUTE")
+    private String intervalUnit;
 }

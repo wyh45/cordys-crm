@@ -140,6 +140,7 @@ public class HealthFollowRuleService {
                 continue;
             }
             if (!matched) continue;
+            if (!ageMatches(rule, archive)) continue;
 
             HealthFollowRecord record = new HealthFollowRecord();
             record.setId(IDGenerator.nextStr());
@@ -149,9 +150,7 @@ public class HealthFollowRuleService {
                 StringUtils.isNotBlank(rule.getFollowMethod()) ? rule.getFollowMethod() : rule.getFollowType()
             );
             record.setFollowResult(buildFollowResult(rule, archive));
-            int intervalDays = rule.getFollowInterval() != null ? rule.getFollowInterval()
-                : (rule.getFollowIntervalDays() != null ? rule.getFollowIntervalDays() : 7);
-            record.setNextFollowDate(System.currentTimeMillis() + (long) intervalDays * 24 * 60 * 60 * 1000);
+            record.setNextFollowDate(System.currentTimeMillis() + calcIntervalMs(rule));
             record.setCreateUser("system");
             record.setCreateTime(System.currentTimeMillis());
             record.setUpdateTime(System.currentTimeMillis());
@@ -353,15 +352,20 @@ public class HealthFollowRuleService {
 
                 if (exams.isEmpty()) continue;
 
+                Set<String> seen = new HashSet<>();
                 List<String> matchedItems = new ArrayList<>();
                 for (HealthExamination exam : exams) {
                     if (exam.getExamItem() == null) continue;
+                    if (!Boolean.TRUE.equals(exam.getIsAbnormal())) continue;
                     if (watchItems.isEmpty() || watchItems.stream().anyMatch(w -> exam.getExamItem().contains(w))) {
-                        matchedItems.add(exam.getExamItem());
+                        if (seen.add(exam.getExamItem())) {
+                            matchedItems.add(exam.getExamItem());
+                        }
                     }
                 }
 
                 if (matchedItems.size() < threshold) continue;
+                if (!ageMatches(rule, archive)) continue;
 
                 cn.cordys.crm.health.controller.HealthFollowRuleController.RuleMatchedArchive item =
                     new cn.cordys.crm.health.controller.HealthFollowRuleController.RuleMatchedArchive();
@@ -374,6 +378,7 @@ public class HealthFollowRuleService {
                     rule.getFollowInterval() != null ? rule.getFollowInterval()
                         : (rule.getFollowIntervalDays() != null ? rule.getFollowIntervalDays() : 7)
                 );
+                item.setIntervalUnit(rule.getIntervalUnit() != null ? rule.getIntervalUnit() : "DAY");
                 item.setArchiveId(archive.getId());
                 item.setArchiveNo(archive.getArchiveNo());
                 item.setCustomerName(archive.getCustomerName());
@@ -387,6 +392,26 @@ public class HealthFollowRuleService {
 
         result.sort((a, b) -> Integer.compare(b.getAbnormalCount(), a.getAbnormalCount()));
         return result;
+    }
+
+    private long calcIntervalMs(HealthFollowRule rule) {
+        int interval = rule.getFollowInterval() != null ? rule.getFollowInterval()
+            : (rule.getFollowIntervalDays() != null ? rule.getFollowIntervalDays() : 7);
+        String unit = rule.getIntervalUnit() != null ? rule.getIntervalUnit().toUpperCase() : "DAY";
+        switch (unit) {
+            case "HOUR": return (long) interval * 60 * 60 * 1000;
+            case "MINUTE": return (long) interval * 60 * 1000;
+            default: return (long) interval * 24 * 60 * 60 * 1000;
+        }
+    }
+
+    private boolean ageMatches(HealthFollowRule rule, HealthArchive archive) {
+        if (rule.getAgeMin() == null && rule.getAgeMax() == null) return true;
+        Integer age = archive.getAge();
+        if (age == null) return false;
+        if (rule.getAgeMin() != null && age < rule.getAgeMin()) return false;
+        if (rule.getAgeMax() != null && age > rule.getAgeMax()) return false;
+        return true;
     }
 
     /**

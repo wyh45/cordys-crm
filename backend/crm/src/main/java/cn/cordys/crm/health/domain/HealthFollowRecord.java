@@ -26,6 +26,9 @@ public class HealthFollowRecord extends BaseModel {
     @Schema(description = "随访内容/结果")
     private String followResult;
 
+    @Schema(description = "电话联系状态")
+    private String contactStatus;
+
     @Schema(description = "下次随访日期")
     private Long nextFollowDate;
 }

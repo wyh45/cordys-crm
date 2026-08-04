@@ -62,9 +62,16 @@ public class HealthFollowController {
 
     @PostMapping("/record-phone-contact/{archiveId}")
     @Operation(summary = "记录电话随访")
-    public void recordPhoneContact(@PathVariable String archiveId, @RequestBody Map<String, Integer> params) {
-        int intervalDays = params.getOrDefault("followInterval", 7);
-        healthFollowService.recordPhoneContact(archiveId, intervalDays);
+    public void recordPhoneContact(@PathVariable String archiveId, @RequestBody Map<String, Object> params) {
+        Object intervalObj = params.get("followInterval");
+        int intervalDays = intervalObj instanceof Number n ? n.intValue() : 7;
+        Object statusObj = params.get("status");
+        String status = statusObj instanceof String s ? s : null;
+        Object remarkObj = params.get("remark");
+        String remark = remarkObj instanceof String rs ? rs : null;
+        Object freezeObj = params.get("freezeMs");
+        Long freezeMs = freezeObj instanceof Number fn ? fn.longValue() : null;
+        healthFollowService.recordPhoneContact(archiveId, status, intervalDays, remark, freezeMs);
     }
 
     @PostMapping("/record-sms-push/{archiveId}")

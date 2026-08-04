@@ -10,6 +10,7 @@ import cn.cordys.crm.health.domain.HealthExamination;
 import cn.cordys.crm.health.domain.HealthMedicalHistory;
 import cn.cordys.crm.health.domain.HealthVaccination;
 import cn.cordys.crm.health.dto.SyncResult;
+import cn.cordys.crm.health.mapper.ExtHealthArchiveMapper;
 import cn.cordys.mybatis.BaseMapper;
 import jakarta.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;
@@ -29,6 +30,9 @@ public class HealthArchiveService {
 
     @Resource
     private BaseMapper<HealthArchive> archiveMapper;
+
+    @Resource
+    private ExtHealthArchiveMapper extHealthArchiveMapper;
 
     @Resource
     private BaseMapper<HealthExamination> examMapper;
@@ -55,19 +59,7 @@ public class HealthArchiveService {
     private HealthFollowRuleService followRuleService;
 
     public List<HealthArchive> listArchives(String keyword) {
-        HealthArchive criteria = new HealthArchive();
-        List<HealthArchive> list = archiveMapper.select(criteria);
-        if (StringUtils.isNotBlank(keyword)) {
-            String kw = keyword.toLowerCase();
-            list = list.stream()
-                .filter(a ->
-                    (a.getCustomerName() != null && a.getCustomerName().toLowerCase().contains(kw)) ||
-                    (a.getPhone() != null && a.getPhone().contains(kw)) ||
-                    (a.getIdcardNo() != null && a.getIdcardNo().contains(kw))
-                )
-                .toList();
-        }
-        return list;
+        return extHealthArchiveMapper.selectByKeyword(keyword);
     }
 
     public HealthArchive getArchive(String id) {

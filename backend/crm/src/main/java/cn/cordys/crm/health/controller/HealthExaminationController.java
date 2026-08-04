@@ -211,7 +211,14 @@ public class HealthExaminationController {
             @RequestParam(required = false) Long startDate,
             @RequestParam(required = false) Long endDate,
             @RequestParam(required = false, defaultValue = "abnormalItems") String sortBy,
-            @RequestParam(required = false, defaultValue = "desc") String sortOrder) {
+            @RequestParam(required = false, defaultValue = "desc") String sortOrder,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Integer ageMin,
+            @RequestParam(required = false) Integer ageMax,
+            @RequestParam(required = false) Integer riskMin,
+            @RequestParam(required = false) Integer riskMax,
+            @RequestParam(required = false) String unit,
+            @RequestParam(required = false, defaultValue = "true") boolean abnormalOnly) {
 
         List<CustomerAbnormalDetail> result = new ArrayList<>();
         HealthExamination example = new HealthExamination();
@@ -236,9 +243,31 @@ public class HealthExaminationController {
             }
         }
 
+        String kw = keyword == null ? null : keyword.trim().toLowerCase();
+        String unitKw = unit == null ? null : unit.trim();
         for (Map.Entry<String, List<HealthExamination>> entry : byCustomer.entrySet()) {
             List<HealthExamination> items = entry.getValue();
             HealthArchive archive = archiveByCustomerId.get(entry.getKey());
+            if (archive != null) {
+                if (kw != null && !kw.isEmpty()
+                    && !containsKw(archive.getCustomerName(), kw)
+                    && !containsKw(archive.getPhone(), kw)
+                    && !containsKw(archive.getIdcardNo(), kw)
+                    && !containsKw(archive.getArchiveNo(), kw)
+                    && !containsKw(archive.getUnit(), kw)) {
+                    continue;
+                }
+                if (unitKw != null && !unitKw.isEmpty() && !unitKw.equals(archive.getUnit())) continue;
+                if (ageMin != null && (archive.getAge() == null || archive.getAge() < ageMin)) continue;
+                if (ageMax != null && (archive.getAge() == null || archive.getAge() > ageMax)) continue;
+                if (riskMin != null && (archive.getRiskScore() == null || archive.getRiskScore() < riskMin)) continue;
+                if (riskMax != null && (archive.getRiskScore() == null || archive.getRiskScore() > riskMax)) continue;
+            }
+            List<HealthExamination> abnormalExams = items.stream()
+                .filter(e -> Boolean.TRUE.equals(e.getIsAbnormal()))
+                .collect(Collectors.toList());
+            if (abnormalOnly && abnormalExams.isEmpty()) continue;
+
             CustomerAbnormalDetail detail = new CustomerAbnormalDetail();
             detail.setCustomerId(entry.getKey());
             if (archive != null) {
@@ -246,9 +275,12 @@ public class HealthExaminationController {
                 detail.setArchiveNo(archive.getArchiveNo());
                 detail.setCustomerName(archive.getCustomerName());
                 detail.setPhone(archive.getPhone());
+                detail.setUnit(archive.getUnit());
+                detail.setAge(archive.getAge());
+                detail.setRiskScore(archive.getRiskScore());
             }
-            detail.setAbnormalItems(items.size());
-            detail.setAbnormalItemNames(items.stream()
+            detail.setAbnormalItems(abnormalExams.size());
+            detail.setAbnormalItemNames(abnormalExams.stream()
                 .map(HealthExamination::getExamItem)
                 .filter(Objects::nonNull)
                 .distinct()
@@ -283,12 +315,20 @@ public class HealthExaminationController {
                     ? Long.compare(a.getExamDate() != null ? a.getExamDate() : 0, b.getExamDate() != null ? b.getExamDate() : 0)
                     : Long.compare(b.getExamDate() != null ? b.getExamDate() : 0, a.getExamDate() != null ? a.getExamDate() : 0));
                 break;
+            case "riskScore":
+                result.sort((a, b) -> asc
+                    ? Integer.compare(a.getRiskScore() != null ? a.getRiskScore() : 0, b.getRiskScore() != null ? b.getRiskScore() : 0)
+                    : Integer.compare(b.getRiskScore() != null ? b.getRiskScore() : 0, a.getRiskScore() != null ? a.getRiskScore() : 0));
+                break;
             default:
                 result.sort((a, b) -> Integer.compare(b.getAbnormalItems(), a.getAbnormalItems()));
                 break;
         }
-        if (result.size() > 100) result = result.subList(0, 100);
         return result;
+    }
+
+    private boolean containsKw(String src, String kw) {
+        return src != null && src.toLowerCase().contains(kw);
     }
 
     @lombok.Data
@@ -298,6 +338,9 @@ public class HealthExaminationController {
         private String archiveNo;
         private String customerName;
         private String phone;
+        private String unit;
+        private Integer age;
+        private Integer riskScore;
         private int abnormalItems;
         private List<String> abnormalItemNames;
         private boolean synced;

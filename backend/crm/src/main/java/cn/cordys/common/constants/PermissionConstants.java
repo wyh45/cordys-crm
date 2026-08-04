@@ -6,6 +6,12 @@ package cn.cordys.common.constants;
  */
 public class PermissionConstants {
 
+    /*------ start: HEALTH ------*/
+    public static final String HEALTH_READ = "HEALTH:READ";
+    public static final String HEALTH_ADD = "HEALTH:ADD";
+    public static final String HEALTH_UPDATE = "HEALTH:UPDATE";
+    /*------ end: HEALTH ------*/
+
     /*------ start: SYSTEM_ROLE ------*/
     public static final String SYSTEM_ROLE_READ = "SYSTEM_ROLE:READ";
     public static final String SYSTEM_ROLE_ADD = "SYSTEM_ROLE:ADD";
