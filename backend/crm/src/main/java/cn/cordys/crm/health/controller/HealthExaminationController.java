@@ -218,7 +218,7 @@ public class HealthExaminationController {
             @RequestParam(required = false) Integer riskMin,
             @RequestParam(required = false) Integer riskMax,
             @RequestParam(required = false) String unit,
-            @RequestParam(required = false, defaultValue = "true") boolean abnormalOnly) {
+            @RequestParam(required = false, defaultValue = "false") boolean abnormalOnly) {
 
         List<CustomerAbnormalDetail> result = new ArrayList<>();
         HealthExamination example = new HealthExamination();
