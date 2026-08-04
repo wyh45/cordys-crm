@@ -13,12 +13,12 @@ import {
   DisableFollowRuleUrl,
   EnableFollowRuleUrl,
   EvaluateFollowRulesUrl,
+  GetExamCustomerPageUrl,
   GetFollowRulePageUrl,
   GetFollowRuleUrl,
   GetHealthAllergyUrl,
   GetHealthArchiveListUrl,
   GetHealthArchiveUrl,
-  GetExamCustomerPageUrl,
   GetHealthExamAbnormalCustomersUrl,
   GetHealthExamAbnormalStatUrl,
   GetHealthExaminationsUrl,
@@ -40,11 +40,17 @@ import {
   HealthAiSaveInterpretRecordUrl,
   HealthAiSendInviteSmsUrl,
   HealthAiSummarizeSmsUrl,
+  HealthFollowByArchiveUrl,
   HealthKnowledgeSearchUrl,
   HealthPushCustomerUrl,
   HealthPushKnowledgeUrl,
   HealthPushPageUrl,
   HealthPushSendUrl,
+  HealthRemarkByCustomerUrl,
+  HealthRemarkDeleteUrl,
+  HealthRemarkDoneUrl,
+  HealthRemarkPendingCountUrl,
+  HealthRemarkSaveUrl,
   HealthSyncDayUrl,
   HealthSyncUrl,
   MarkHealthFollowContactedUrl,
@@ -64,6 +70,19 @@ import {
 import type { CommonList } from '@lib/shared/models/common';
 
 // 健康档案相关类型
+export interface HealthRemark {
+  id?: string;
+  customerId?: string;
+  title: string;
+  content?: string;
+  remindTime?: number;
+  status?: string;
+  organizationId?: string;
+  createTime?: number;
+  updateTime?: number;
+  source?: string;
+}
+
 export interface HealthArchive {
   id: string;
   customerId: string;
@@ -87,10 +106,12 @@ export interface HealthArchive {
   exercise?: string;
   diet?: string;
   bloodSugar?: number;
+  unit?: string;
   createTime?: string;
   updateTime?: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface HealthArchiveListItem extends HealthArchive {
   // 列表展示所需的额外字段
 }
@@ -205,8 +226,22 @@ export interface HealthFollow {
   updateTime?: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface HealthFollowListItem extends HealthFollow {
   // 列表展示所需的额外字段
+}
+
+export interface HealthFollowRecordItem {
+  id?: string;
+  customerId?: string;
+  followDate?: number;
+  followType?: string;
+  followResult?: string;
+  contactStatus?: string;
+  nextFollowDate?: number;
+  createUser?: string;
+  createTime?: number;
+  updateTime?: number;
 }
 
 export interface HealthFollowParams {
@@ -223,7 +258,7 @@ export interface HealthKnowledge {
   id: string;
   title: string;
   category: string;
-  tags?: string[];
+  tags?: string;
   content: string;
   author?: string;
   publishDate?: string;
@@ -232,6 +267,7 @@ export interface HealthKnowledge {
   updateTime?: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface HealthKnowledgeListItem extends HealthKnowledge {
   // 列表展示所需的额外字段
 }
@@ -289,6 +325,7 @@ export interface HealthPushRecord {
   updateTime?: number;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface HealthPushListItem extends HealthPushRecord {}
 
 // 随访规则类型
@@ -307,6 +344,9 @@ export interface HealthFollowRule {
   minAbnormalCount?: number;
   followMethod?: string;
   followInterval?: number;
+  ageMin?: number;
+  ageMax?: number;
+  intervalUnit?: string;
 }
 
 export interface HealthFollowRuleParams {
@@ -322,6 +362,9 @@ export interface CustomerAbnormalDetail {
   archiveNo?: string;
   customerName?: string;
   phone?: string;
+  unit?: string;
+  age?: number;
+  riskScore?: number;
   abnormalItems: number;
   abnormalItemNames?: string[];
   synced?: boolean;
@@ -336,6 +379,7 @@ export interface RuleMatchedArchive {
   ruleName: string;
   followMethod: string;
   followInterval: number;
+  intervalUnit?: string;
   archiveId: string;
   archiveNo?: string;
   customerName?: string;
@@ -487,7 +531,19 @@ export default function useHealthApi(CDR: CordysAxios) {
   }
 
   // 获取异常客户列表
-  function getHealthExamAbnormalCustomers(params?: { startDate?: number; endDate?: number }) {
+  function getHealthExamAbnormalCustomers(params?: {
+    startDate?: number;
+    endDate?: number;
+    sortBy?: string;
+    sortOrder?: string;
+    keyword?: string;
+    ageMin?: number;
+    ageMax?: number;
+    riskMin?: number;
+    riskMax?: number;
+    unit?: string;
+    abnormalOnly?: boolean;
+  }) {
     return CDR.get<CustomerAbnormalDetail[]>({ url: GetHealthExamAbnormalCustomersUrl, params });
   }
 
@@ -519,8 +575,34 @@ export default function useHealthApi(CDR: CordysAxios) {
   }
 
   // 记录电话随访
-  function recordPhoneContact(archiveId: string, followInterval: number) {
-    return CDR.post({ url: `${RecordPhoneContactUrl}/${archiveId}`, data: { followInterval } });
+  function recordPhoneContact(
+    archiveId: string,
+    followInterval: number,
+    status: string,
+    remark?: string,
+    freezeMs?: number
+  ) {
+    return CDR.post({
+      url: `${RecordPhoneContactUrl}/${archiveId}`,
+      data: { followInterval, status, remark, freezeMs },
+    });
+  }
+
+  // 健康备注事项
+  function getHealthRemarks(customerId: string) {
+    return CDR.post({ url: `${HealthRemarkByCustomerUrl}/${customerId}` });
+  }
+  function saveHealthRemark(data: HealthRemark) {
+    return CDR.post({ url: HealthRemarkSaveUrl, data });
+  }
+  function deleteHealthRemark(id: string) {
+    return CDR.post({ url: HealthRemarkDeleteUrl, data: { id } });
+  }
+  function doneHealthRemark(id: string) {
+    return CDR.post({ url: HealthRemarkDoneUrl, data: { id } });
+  }
+  function getHealthRemarkPendingCount() {
+    return CDR.post<{ count: number }>({ url: HealthRemarkPendingCountUrl });
   }
 
   // 记录短信推送
@@ -531,6 +613,10 @@ export default function useHealthApi(CDR: CordysAxios) {
   // 批量查询随访操作状态
   function batchCheckActionStatus(archiveIds: string[]) {
     return CDR.post<Record<string, any>>({ url: BatchActionStatusUrl, data: { archiveIds } });
+  }
+
+  function getHealthFollowRecordsByArchive(archiveId: string) {
+    return CDR.get<HealthFollowRecordItem[]>({ url: `${HealthFollowByArchiveUrl}/${archiveId}` });
   }
 
   // ============ 健康知识库 ============
@@ -611,11 +697,23 @@ export default function useHealthApi(CDR: CordysAxios) {
     return CDR.post<Record<string, string[]>>({ url: HealthAiBatchInterpretationStatusUrl, data: { archiveIds } });
   }
 
-  function summarizeSms(data: { records: { type: string; content: string }[]; knowledge?: string; customerName?: string; gender?: string }) {
+  function summarizeSms(data: {
+    records: { type: string; content: string }[];
+    knowledge?: string;
+    customerName?: string;
+    gender?: string;
+  }) {
     return CDR.post<{ greeting: string; finding: string; action: string }>({ url: HealthAiSummarizeSmsUrl, data });
   }
 
-  function sendInviteSms(data: { phone: string; greeting: string; finding: string; action: string; archiveId?: string; customerName?: string }) {
+  function sendInviteSms(data: {
+    phone: string;
+    greeting: string;
+    finding: string;
+    action: string;
+    archiveId?: string;
+    customerName?: string;
+  }) {
     return CDR.post<{ success: boolean; message: string }>({ url: HealthAiSendInviteSmsUrl, data });
   }
 
@@ -717,6 +815,7 @@ export default function useHealthApi(CDR: CordysAxios) {
     recordPhoneContact,
     recordSmsPush,
     batchCheckActionStatus,
+    getHealthFollowRecordsByArchive,
     // 健康知识库
     getHealthKnowledgeList,
     getHealthKnowledge,
@@ -748,5 +847,11 @@ export default function useHealthApi(CDR: CordysAxios) {
     enableFollowRule,
     disableFollowRule,
     evaluateFollowRules,
+    // 健康备注事项
+    getHealthRemarks,
+    saveHealthRemark,
+    deleteHealthRemark,
+    doneHealthRemark,
+    getHealthRemarkPendingCount,
   };
 }

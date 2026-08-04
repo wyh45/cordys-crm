@@ -826,9 +826,15 @@ export const {
   enableFollowRule,
   disableFollowRule,
   evaluateFollowRules,
+  getHealthRemarks,
+  saveHealthRemark,
+  deleteHealthRemark,
+  doneHealthRemark,
+  getHealthRemarkPendingCount,
   recordPhoneContact,
   recordSmsPush,
   batchCheckActionStatus,
+  getHealthFollowRecordsByArchive,
 } = healthApi;
 
 // 健康类型导出
@@ -858,6 +864,7 @@ export type {
   HealthMedicalHistory,
   HealthPushListItem,
   HealthPushRecord,
+  HealthRemark,
   HealthSyncDayParams,
   HealthSyncParams,
   HealthSyncResult,

@@ -144,6 +144,12 @@
     });
   }
 
+  function openNewPageHealthFollow(archiveId: string) {
+    openNewPage(AppRouteEnum.HEALTH_FOLLOW, {
+      archiveId,
+    });
+  }
+
   const permissionConfig = {
     OPPORTUNITY_QUOTATION_READ: ['OPPORTUNITY_QUOTATION:READ'],
     CONTRACT_READ: ['CONTRACT:READ'],
@@ -174,6 +180,10 @@
     CONTRACT_PAYMENT_EXPIRED: {
       permission: permissionConfig.CONTRACT_PAYMENT_PLAN_READ,
       action: openNewPageContractPaymentPlan,
+    },
+    HEALTH_REMARK_REMIND: {
+      permission: ['HEALTH:READ'],
+      action: openNewPageHealthFollow,
     },
   };
 

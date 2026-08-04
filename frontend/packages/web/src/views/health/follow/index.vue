@@ -28,6 +28,7 @@
               :single-line="false"
               size="small"
               :row-props="() => ({ style: 'cursor: pointer' })"
+              :row-class-name="(row: MergedArchive) => (row.archiveId === highlightArchiveId ? 'follow-row-highlight' : '')"
               @row-click="handleRowClick"
             />
             <div
@@ -91,13 +92,91 @@
         </n-space>
       </template>
     </n-modal>
+
+    <n-modal
+      v-model:show="phoneContactVisible"
+      preset="card"
+      :title="t('health.phoneContactTitle')"
+      style="max-width: 480px"
+    >
+      <n-spin :show="phoneContactLoading">
+        <n-space vertical :size="16">
+          <div style="font-size: 13px; color: var(--text-color-2)">
+            {{ phoneContactData.customerName || '-' }} | {{ phoneContactData.phone || t('health.phonePlaceholder') }}
+          </div>
+          <div>
+            <div style="margin-bottom: 8px">{{ t('health.selectContactStatus') }}</div>
+            <n-space>
+              <n-button
+                v-for="s in phoneStatuses"
+                :key="s.value"
+                :type="phoneContactData.status === s.value ? 'primary' : 'default'"
+                @click="selectPhoneStatus(s.value)"
+              >
+                {{ t(s.label) }}
+              </n-button>
+            </n-space>
+          </div>
+          <div>
+            <div style="margin-bottom: 8px">{{ t('health.recontactInterval') }}</div>
+            <n-space align="center">
+              <n-input-number v-model:value="phoneContactData.freezeValue" :min="0" style="width: 120px" />
+              <n-select
+                v-model:value="phoneContactData.freezeUnit"
+                :options="intervalUnitOptions"
+                style="width: 100px"
+              />
+            </n-space>
+          </div>
+          <n-input
+            v-model:value="phoneContactData.remark"
+            type="textarea"
+            :rows="2"
+            :placeholder="t('health.remarkOptional')"
+          />
+        </n-space>
+      </n-spin>
+      <template #footer>
+        <n-space justify="end">
+          <n-button @click="phoneContactVisible = false">{{ t('common.cancel') }}</n-button>
+          <n-button
+            type="primary"
+            :loading="phoneContactLoading"
+            :disabled="!phoneContactData.status"
+            @click="confirmPhoneContact"
+          >
+            {{ t('common.confirm') }}
+          </n-button>
+        </n-space>
+      </template>
+    </n-modal>
+
+    <n-modal v-model:show="followRecordsVisible" preset="card" :title="followRecordsTitle" style="max-width: 520px">
+      <n-spin :show="followRecordsLoading">
+        <div v-if="!followRecords.length" style="text-align: center; color: var(--text-color-3); padding: 24px 0">
+          暂无记录
+        </div>
+        <div v-else class="follow-records-list">
+          <div v-for="r in followRecords" :key="r.id" class="follow-record-item">
+            <span class="follow-record-time">{{ formatFollowDate(r.followDate) }}</span>
+            <n-tag size="tiny" :type="r.contactStatus === 'CONTACTED' ? 'success' : 'warning'" :bordered="false">
+              {{ r.contactStatus === 'CONTACTED' ? '已联系' : r.contactStatus || '-' }}
+            </n-tag>
+            <span v-if="r.followResult" class="follow-record-result">{{ r.followResult }}</span>
+          </div>
+        </div>
+      </n-spin>
+    </n-modal>
+
+    <n-back-top :right="40" :bottom="60" />
   </div>
 </template>
 
 <script setup lang="ts">
   import { computed, h, onMounted, onUnmounted, provide, ref, watch } from 'vue';
-  import { useRouter } from 'vue-router';
+  import { useRoute, useRouter } from 'vue-router';
   import {
+    NBackTop,
     NButton,
     NCheckbox,
     NCheckboxGroup,
@@ -105,15 +184,18 @@
     NCollapseItem,
     NDataTable,
     NDivider,
+    NInput,
+    NInputNumber,
     NModal,
     NPagination,
+    NSelect,
     NSpace,
     NSpin,
     NTag,
-    useDialog,
     useMessage,
   } from 'naive-ui';
 
+  import type { HealthFollowRecordItem } from '@lib/shared/api/modules/health';
   import { useI18n } from '@lib/shared/hooks/useI18n';
 
   import CrmCard from '@/components/pure/crm-card/index.vue';
@@ -124,6 +206,7 @@
     batchCheckActionStatus,
     batchInterpretationStatus,
     evaluateFollowRules,
+    getHealthFollowRecordsByArchive,
     getInterpretationHistory,
     getLastInterpretation,
     pushHealthKnowledge,
@@ -137,7 +220,6 @@
   const { t } = useI18n();
   const router = useRouter();
   const Message = useMessage();
-  const dialog = useDialog();
 
   const matchedArchives = ref<RuleMatchedArchive[]>([]);
   const smsLoadingSet = ref<Set<string>>(new Set());
@@ -160,6 +242,7 @@
     ruleNames: string[];
     followMethods: string[];
     followInterval: number;
+    intervalUnit?: string;
     matchedExamItems: string[];
   }
 
@@ -175,7 +258,10 @@
           const code = followMethodCode[s.trim()] || s.trim();
           if (code && !existing.followMethods.includes(code)) existing.followMethods.push(code);
         });
-        if (a.followInterval < existing.followInterval) existing.followInterval = a.followInterval;
+        if (a.followInterval < existing.followInterval) {
+          existing.followInterval = a.followInterval;
+          existing.intervalUnit = a.intervalUnit;
+        }
         (a.matchedExamItems || []).forEach((item) => {
           if (!existing.matchedExamItems.includes(item)) existing.matchedExamItems.push(item);
         });
@@ -195,6 +281,7 @@
           ruleNames: [a.ruleName],
           followMethods: methods,
           followInterval: a.followInterval,
+          intervalUnit: a.intervalUnit,
           matchedExamItems: [...(a.matchedExamItems || [])],
         });
       }
@@ -413,6 +500,46 @@
         row.synced ? h(NTag, { type: 'success', size: 'small' }, { default: () => t('health.synced') }) : '-',
     },
     {
+      title: '随访记录',
+      key: 'followRecords',
+      width: 170,
+      render: (row: MergedArchive) => {
+        const status = getActionStatus(row.archiveId);
+        const phoneCount = (status.phoneFollowCount as number) ?? 0;
+        const smsCount = (status.smsFollowCount as number) ?? 0;
+        return h(NSpace, { size: 4 }, () => [
+          h(
+            NTag,
+            {
+              size: 'small',
+              bordered: false,
+              type: phoneCount > 0 ? 'success' : 'default',
+              style: 'cursor: pointer',
+              onClick: (e: Event) => {
+                e.stopPropagation();
+                if (row.archiveId) openFollowRecords(row.archiveId, 'PHONE_FOLLOW');
+              },
+            },
+            { default: () => `电话 ${phoneCount}次` }
+          ),
+          h(
+            NTag,
+            {
+              size: 'small',
+              bordered: false,
+              type: smsCount > 0 ? 'success' : 'default',
+              style: 'cursor: pointer',
+              onClick: (e: Event) => {
+                e.stopPropagation();
+                if (row.archiveId) openFollowRecords(row.archiveId, 'SMS_FOLLOW');
+              },
+            },
+            { default: () => `短信 ${smsCount}次` }
+          ),
+        ]);
+      },
+    },
+    {
       title: 'AI已解读',
       key: 'interpreted',
       width: 160,
@@ -466,7 +593,11 @@
       title: t('health.followInterval'),
       key: 'followInterval',
       width: 80,
-      render: (row: MergedArchive) => `${row.followInterval}天`,
+      render: (row: MergedArchive) => {
+        const unitLabel =
+          ({ DAY: '天', HOUR: '小时', MINUTE: '分钟' } as Record<string, string>)[row.intervalUnit || 'DAY'] || '天';
+        return `${row.followInterval}${unitLabel}`;
+      },
     },
     {
       title: '操作',
@@ -504,10 +635,19 @@
         }
 
         if (row.followMethods.includes('PHONE')) {
-          const contacted = status.phoneContacted;
+          const contactStatus = status.phoneContactStatus;
           const frozen = status.phoneFrozen;
           const cooldown = status.phoneCooldownUntil || 0;
-          if (contacted && frozen) {
+          if (contactStatus && contactStatus !== 'CONTACTED' && frozen) {
+            const tag = phoneStatusTag(contactStatus);
+            buttons.push(
+              h(
+                NTag,
+                { size: 'small', type: tag.type, bordered: false },
+                { default: () => `${tag.label} ${formatCountdown(cooldown)}` }
+              )
+            );
+          } else if (status.phoneContacted && frozen) {
             const label = `${t('health.contacted')} ${formatCountdown(cooldown)}`;
             buttons.push(h(NButton, { size: 'small', type: 'default', disabled: true }, { default: () => label }));
           } else {
@@ -517,7 +657,7 @@
                 {
                   size: 'small',
                   type: 'primary',
-                  ghost: !!contacted,
+                  ghost: !!status.phoneContacted,
                   disabled: !row.archiveId,
                   onClick: (e: Event) => handlePhoneContact(row, e),
                 },
@@ -568,31 +708,87 @@
     }
   }
 
+  const phoneStatuses = [
+    { value: 'CONTACTED', label: 'health.statusContacted', def: 7, unit: 'DAY' },
+    { value: 'UNREACHABLE', label: 'health.statusUnreachable', def: 30, unit: 'MINUTE' },
+    { value: 'IMPATIENT', label: 'health.statusImpatient', def: 14, unit: 'DAY' },
+    { value: 'REFUSED', label: 'health.statusRefused', def: 365, unit: 'DAY' },
+  ];
+
+  const intervalUnitOptions = [
+    { label: t('health.unitMinute'), value: 'MINUTE' },
+    { label: t('health.unitHour'), value: 'HOUR' },
+    { label: t('health.unitDay'), value: 'DAY' },
+  ];
+
+  const unitMs: Record<string, number> = { DAY: 86400000, HOUR: 3600000, MINUTE: 60000 };
+
+  const phoneContactVisible = ref(false);
+  const phoneContactLoading = ref(false);
+  const phoneContactData = ref<{
+    archiveId: string;
+    customerName?: string;
+    phone?: string;
+    followInterval: number;
+    status: string;
+    remark: string;
+    freezeValue: number;
+    freezeUnit: string;
+  }>({ archiveId: '', followInterval: 7, status: 'CONTACTED', remark: '', freezeValue: 7, freezeUnit: 'DAY' });
+
+  function phoneStatusTag(status: string): { label: string; type: 'warning' | 'default' } {
+    const map: Record<string, { label: string; type: 'warning' | 'default' }> = {
+      UNREACHABLE: { label: t('health.statusUnreachable'), type: 'warning' },
+      IMPATIENT: { label: t('health.statusImpatient'), type: 'warning' },
+      REFUSED: { label: t('health.statusRefused'), type: 'default' },
+    };
+    return map[status] || { label: status, type: 'default' };
+  }
+
+  function selectPhoneStatus(value: string) {
+    phoneContactData.value.status = value;
+    const s = phoneStatuses.find((x) => x.value === value);
+    if (s) {
+      phoneContactData.value.freezeValue = value === 'CONTACTED' ? phoneContactData.value.followInterval : s.def;
+      phoneContactData.value.freezeUnit = s.unit;
+    }
+  }
+
   function handlePhoneContact(row: MergedArchive, e: Event) {
     e.stopPropagation();
-    const aid = row.archiveId;
-    if (!aid) return;
-    dialog.warning({
-      title: t('health.phoneFollowDialogTitle'),
-      content: t('health.phoneFollowDialogContent', { phone: row.phone || '未提供' }),
-      positiveText: t('health.contacted'),
-      negativeText: t('common.cancel'),
-      onPositiveClick: async () => {
-        try {
-          await recordPhoneContact(aid, row.followInterval || 7);
-          actionStatusMap.value[aid] = {
-            ...actionStatusMap.value[aid],
-            phoneContacted: true,
-            phoneFrozen: true,
-            phoneCooldownUntil: Date.now() + (row.followInterval || 7) * 86400000,
-          };
-          Message.success(t('health.phoneContactRecorded'));
-        } catch (err: any) {
-          console.error('[follow] phone contact failed:', err);
-          Message.error(err?.message || '记录失败');
-        }
-      },
-    });
+    if (!row.archiveId) return;
+    const interval = row.followInterval || 7;
+    phoneContactData.value = {
+      archiveId: row.archiveId,
+      customerName: row.customerName,
+      phone: row.phone,
+      followInterval: interval,
+      status: 'CONTACTED',
+      remark: '',
+      freezeValue: interval,
+      freezeUnit: 'DAY',
+    };
+    phoneContactVisible.value = true;
+  }
+
+  async function confirmPhoneContact() {
+    const data = phoneContactData.value;
+    if (!data.archiveId || !data.status) return;
+    phoneContactLoading.value = true;
+    try {
+      const freezeMs = (data.freezeValue || 0) * (unitMs[data.freezeUnit] || unitMs.DAY);
+      await recordPhoneContact(data.archiveId, data.followInterval, data.status, data.remark || undefined, freezeMs);
+      Message.success(t('health.phoneContactRecorded'));
+      phoneContactVisible.value = false;
+      await checkActionStatuses(
+        matchedArchives.value.map((a) => ({ archiveId: a.archiveId! })).filter((x) => x.archiveId)
+      );
+    } catch (err: any) {
+      console.error('[follow] phone contact failed:', err);
+      Message.error(err?.message || '记录失败');
+    } finally {
+      phoneContactLoading.value = false;
+    }
   }
 
   async function loadMatchedArchives() {
@@ -613,6 +809,34 @@
     }
   }
 
+  const route = useRoute();
+  const highlightArchiveId = ref<string | null>((route.query.archiveId as string) || null);
+  const followRecordsVisible = ref(false);
+  const followRecordsLoading = ref(false);
+  const followRecordsType = ref<'PHONE_FOLLOW' | 'SMS_FOLLOW'>('PHONE_FOLLOW');
+  const followRecordsTitle = ref('');
+  const followRecords = ref<HealthFollowRecordItem[]>([]);
+
+  async function openFollowRecords(archiveId: string, type: 'PHONE_FOLLOW' | 'SMS_FOLLOW') {
+    followRecordsType.value = type;
+    followRecordsTitle.value = type === 'PHONE_FOLLOW' ? '电话随访记录' : '短信随访记录';
+    followRecordsVisible.value = true;
+    followRecordsLoading.value = true;
+    try {
+      const res = await getHealthFollowRecordsByArchive(archiveId);
+      followRecords.value = (res || []).filter((r) => r.followType === type);
+    } catch {
+      followRecords.value = [];
+    } finally {
+      followRecordsLoading.value = false;
+    }
+  }
+
+  function formatFollowDate(ts?: number) {
+    if (!ts) return '-';
+    return new Date(ts).toLocaleString('zh-CN');
+  }
+
   provide('refreshMatchedArchives', loadMatchedArchives);
 
   onMounted(async () => {
@@ -631,6 +855,31 @@
 </script>
 
 <style lang="less" scoped>
+  :deep(.follow-row-highlight) td {
+    background-color: #f0f0f0 !important;
+  }
+  .follow-records-list {
+    max-height: 360px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .follow-record-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--divider-color);
+    font-size: 13px;
+  }
+  .follow-record-time {
+    color: var(--text-color-2);
+    white-space: nowrap;
+  }
+  .follow-record-result {
+    color: var(--text-color-3);
+  }
   .health-follow {
     height: 100%;
     overflow: auto;

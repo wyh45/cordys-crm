@@ -828,6 +828,7 @@
       const res = (await getHealthArchiveList({
         page: pagination.page,
         pageSize: pagination.pageSize,
+        keyword: keyword.value,
       })) as any;
       tableData.value = res.list || [];
       syncedCounts.value = res.syncedCounts || {};

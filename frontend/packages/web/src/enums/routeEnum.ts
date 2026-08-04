@@ -85,6 +85,7 @@ export enum HealthRouteEnum {
   HEALTH_FOLLOW = 'healthFollow',
   HEALTH_KNOWLEDGE = 'healthKnowledge',
   HEALTH_AI = 'healthAi',
+  HEALTH_REMARK = 'healthRemark',
 }
 
 export enum FullPageEnum {

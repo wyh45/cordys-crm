@@ -451,15 +451,40 @@
           <n-divider style="margin: 8px 0" />
           <div class="sms-section-label">预览短信</div>
           <n-card size="small" style="background: var(--n-color-embedded); margin-bottom: 8px">
-            <div style="white-space: pre-wrap; font-size: 14px; line-height: 1.8">
-              【云南昊邦健康产业】客户称呼:{{ smsDialog.greeting }}您好！根据您近期在我中心的体检结果，体检发现:{{
-                smsDialog.finding
-              }}。为保障您的身体健康，健康建议:{{
-                smsDialog.action
-              }}。如需预约复查或健康咨询，请联系我中心。祝您健康！拒收请回复R
+            <div style="font-size: 14px; line-height: 1.8">
+              <div style="font-weight: 600; margin-bottom: 8px">【云南昊邦健康产业】</div>
+              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px">
+                <span style="white-space: nowrap; color: var(--text-color-3)">客户称呼：</span>
+                <n-input v-model:value="smsDialog.greeting" size="small" style="flex: 1" />
+                <span style="white-space: nowrap">您好！</span>
+              </div>
+              <div style="color: var(--text-color-3); margin-bottom: 4px">根据您近期在我中心的体检结果，</div>
+              <div style="display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px">
+                <span style="white-space: nowrap; color: var(--text-color-3); padding-top: 5px">体检发现：</span>
+                <n-input
+                  v-model:value="smsDialog.finding"
+                  type="textarea"
+                  size="small"
+                  :autosize="{ minRows: 2, maxRows: 5 }"
+                  style="flex: 1"
+                />
+              </div>
+              <div style="color: var(--text-color-3); margin-bottom: 4px">。为保障您的身体健康，</div>
+              <div style="display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px">
+                <span style="white-space: nowrap; color: var(--text-color-3); padding-top: 5px">健康建议：</span>
+                <n-input
+                  v-model:value="smsDialog.action"
+                  type="textarea"
+                  size="small"
+                  :autosize="{ minRows: 2, maxRows: 5 }"
+                  style="flex: 1"
+                />
+              </div>
+              <div>。如需预约复查或健康咨询，请联系我中心。祝您健康！拒收请回复R</div>
             </div>
           </n-card>
           <n-space justify="end">
+            <n-button @click="restoreSmsOriginal">恢复AI原文</n-button>
             <n-button @click="handleGenerateSmsStream">重新生成</n-button>
             <n-button type="primary" :loading="smsDialog.sending" :disabled="!smsValid" @click="handleSendSms"
               >确认推送</n-button
@@ -656,6 +681,9 @@
     greeting: '',
     finding: '',
     action: '',
+    originalGreeting: '',
+    originalFinding: '',
+    originalAction: '',
     sending: false,
   });
 
@@ -669,6 +697,22 @@
       !smsDialog.finding.includes('失败') &&
       !smsDialog.action.includes('失败')
   );
+
+  const applySmsResult = (parsed: any) => {
+    smsDialog.greeting = parsed.greeting || '';
+    smsDialog.finding = parsed.finding || '';
+    smsDialog.action = parsed.action || '';
+    smsDialog.originalGreeting = smsDialog.greeting;
+    smsDialog.originalFinding = smsDialog.finding;
+    smsDialog.originalAction = smsDialog.action;
+    smsDialog.preview = true;
+  };
+
+  const restoreSmsOriginal = () => {
+    smsDialog.greeting = smsDialog.originalGreeting;
+    smsDialog.finding = smsDialog.originalFinding;
+    smsDialog.action = smsDialog.originalAction;
+  };
 
   const smsHistory = computed(() => interpretHistory.value.filter((r) => r.pushChannel === 'SMS' && r.pushContent));
 
@@ -1249,10 +1293,7 @@
                 console.log('[SMS SSE] parsed json:', json);
                 const parsed = JSON.parse(json);
                 console.log('[SMS SSE] parsed result:', parsed);
-                smsDialog.greeting = parsed.greeting || '';
-                smsDialog.finding = parsed.finding || '';
-                smsDialog.action = parsed.action || '';
-                smsDialog.preview = true;
+                applySmsResult(parsed);
                 console.log('[SMS SSE] preview set, greeting:', smsDialog.greeting);
               } catch (e) {
                 console.error('[SMS SSE] parse error:', e);
@@ -1260,10 +1301,7 @@
             } else if (eventName === 'done') {
               try {
                 const parsed = JSON.parse(payload);
-                smsDialog.greeting = parsed.greeting || '';
-                smsDialog.finding = parsed.finding || '';
-                smsDialog.action = parsed.action || '';
-                smsDialog.preview = true;
+                applySmsResult(parsed);
               } catch {
                 /* parse failed */
               }

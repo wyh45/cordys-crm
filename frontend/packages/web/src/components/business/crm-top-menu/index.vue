@@ -11,18 +11,21 @@
 </template>
 
 <script setup lang="ts">
-  import { ref } from 'vue';
+  import { h, ref } from 'vue';
   import { RouteRecordName, RouteRecordRaw, useRouter } from 'vue-router';
-  import { MenuGroupOption, MenuOption, NMenu } from 'naive-ui';
+  import { MenuGroupOption, MenuOption, NBadge, NMenu } from 'naive-ui';
   import { cloneDeep, debounce } from 'lodash-es';
 
   import { useI18n } from '@lib/shared/hooks/useI18n';
   import { listenerRouteChange } from '@lib/shared/method/route-listener';
 
+  import { getHealthRemarkPendingCount } from '@/api/modules';
   import usePermission from '@/hooks/usePermission';
   import appClientMenus from '@/router/app-menus';
   import useAppStore from '@/store/modules/app';
   import { hasAnyPermission } from '@/utils/permission';
+
+  import { HealthRouteEnum } from '@/enums/routeEnum';
 
   const { t } = useI18n();
   const permission = usePermission();
@@ -33,12 +36,39 @@
 
   const router = useRouter();
 
+  const pendingCount = ref(0);
+  async function loadPendingCount() {
+    try {
+      const res = await getHealthRemarkPendingCount();
+      pendingCount.value = res?.count ?? 0;
+    } catch {
+      pendingCount.value = 0;
+    }
+  }
+  loadPendingCount();
+  setInterval(loadPendingCount, 30000);
+  window.addEventListener('health-remark-changed', loadPendingCount);
+
   const topMenuList = computed<MenuOption[]>(() => {
     return appStore.getTopMenus
       .map((e: any) => {
+        const isMessageTab = e.name === HealthRouteEnum.HEALTH_REMARK;
         return {
           key: e.name,
-          label: t(e?.meta?.locale ?? ''),
+          label: isMessageTab
+            ? () =>
+                h('span', { class: 'health-msg-tab' }, [
+                  t(e?.meta?.locale ?? ''),
+                  pendingCount.value > 0
+                    ? h(NBadge, {
+                        value: pendingCount.value,
+                        max: 99,
+                        type: 'error',
+                        class: 'health-msg-tab-badge',
+                      })
+                    : null,
+                ])
+            : t(e?.meta?.locale ?? ''),
           hasPermission: hasAnyPermission(e?.meta?.permissions),
         };
       })
@@ -124,6 +154,38 @@
 </script>
 
 <style lang="less">
+  .health-msg-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .health-msg-tab-badge {
+    margin-left: 6px;
+    animation: health-msg-blink 1s ease-in-out infinite;
+  }
+  @keyframes health-msg-blink {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(1.3);
+      opacity: 0.55;
+    }
+  }
+  .health-bell-blink {
+    animation: health-bell-blink 1s ease-in-out infinite;
+  }
+  @keyframes health-bell-blink {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.2);
+    }
+  }
   .crm-top-menu {
     &.n-menu {
       .n-menu-item {

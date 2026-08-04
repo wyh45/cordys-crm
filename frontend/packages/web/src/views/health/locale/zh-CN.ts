@@ -6,6 +6,8 @@ export default {
   'menu.healthFollow': '随访管理',
   'menu.healthKnowledge': '健康知识',
   'menu.healthAi': 'AI解读',
+  'menu.healthRemark': '备注事项',
+  'menu.healthMessage': '消息管理',
 
   // 健康档案
   'health.archiveNo': '档案编号',
@@ -167,7 +169,21 @@ export default {
   'health.aiInterpretBtn': 'AI解读',
   'health.healthDataTab': '健康检测数据',
   'health.synced': '已同步',
+  'health.abnormalItems': '异常项目',
   'health.smsNotified': '已短信通知',
   'health.smsRepushDialogTitle': '短信随访 — 上次解读内容',
   'health.confirmRepush': '确认再次推送',
+
+  // 电话联系状态
+  'health.phoneContactTitle': '记录电话随访',
+  'health.selectContactStatus': '选择联系状态',
+  'health.statusContacted': '已联系',
+  'health.statusUnreachable': '未接通',
+  'health.statusImpatient': '态度不佳',
+  'health.statusRefused': '已拒绝/空号',
+  'health.remarkOptional': '备注（可选）',
+  'health.recontactInterval': '再次联系间隔',
+  'health.unitMinute': '分钟',
+  'health.unitHour': '小时',
+  'health.unitDay': '天',
 };

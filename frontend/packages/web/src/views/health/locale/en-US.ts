@@ -6,6 +6,8 @@ export default {
   'menu.healthFollow': 'Follow-up Management',
   'menu.healthKnowledge': 'Health Knowledge',
   'menu.healthAi': 'AI Interpretation',
+  'menu.healthRemark': 'Remarks',
+  'menu.healthMessage': 'Message',
 
   // Health Archive
   'health.archiveNo': 'Archive No.',
@@ -168,7 +170,21 @@ export default {
   'health.aiInterpretBtn': 'AI Interpret',
   'health.healthDataTab': 'Health Data',
   'health.synced': 'Synced',
+  'health.abnormalItems': 'Abnormal Items',
   'health.smsNotified': 'SMS Notified',
   'health.smsRepushDialogTitle': 'SMS Follow-up — Last Interpretation',
   'health.confirmRepush': 'Confirm Re-push',
+
+  // Phone Contact Status
+  'health.phoneContactTitle': 'Record Phone Contact',
+  'health.selectContactStatus': 'Contact Status',
+  'health.statusContacted': 'Contacted',
+  'health.statusUnreachable': 'Unreachable',
+  'health.statusImpatient': 'Impatient',
+  'health.statusRefused': 'Refused/Invalid',
+  'health.remarkOptional': 'Remark (optional)',
+  'health.recontactInterval': 'Re-contact Interval',
+  'health.unitMinute': 'Minute',
+  'health.unitHour': 'Hour',
+  'health.unitDay': 'Day',
 };

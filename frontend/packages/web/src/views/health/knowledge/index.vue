@@ -36,13 +36,7 @@
                   {{ item.content.length > 200 ? item.content.slice(0, 200) + '...' : item.content }}
                 </p>
                 <div v-if="item.tags" class="result-tags">
-                  <n-tag
-                    v-for="tag in item.tags.split(',').slice(0, 5)"
-                    :key="tag"
-                    size="tiny"
-                    :bordered="false"
-                    type="warning"
-                  >
+                  <n-tag v-for="tag in item.tags.split(',').slice(0, 5)" :key="tag" size="tiny" :bordered="false" type="warning">
                     {{ tag.trim() }}
                   </n-tag>
                 </div>

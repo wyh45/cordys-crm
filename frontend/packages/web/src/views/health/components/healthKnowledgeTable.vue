@@ -242,7 +242,7 @@
     formData.value = {
       title: row.title || '',
       category: row.category || '',
-      tags: typeof row.tags === 'string' ? row.tags : (row.tags || []).join(','),
+      tags: row.tags || '',
       content: row.content || '',
     };
     modalVisible.value = true;

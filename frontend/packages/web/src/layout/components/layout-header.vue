@@ -43,7 +43,12 @@
           </template>
           <template #alertsSlot>
             <n-button class="p-[8px]" quaternary @click="showMessage">
-              <n-badge value="1" dot :show="showBadge">
+              <n-badge
+                :value="unreadCount"
+                :max="99"
+                :show="unreadCount > 0"
+                :class="{ 'health-bell-blink': unreadCount > 0 }"
+              >
                 <CrmIcon type="iconicon-alarmclock" :size="16" />
               </n-badge>
             </n-button>
@@ -226,6 +231,10 @@
 
   const showBadge = computed(() => {
     return !appStore.messageInfo.read;
+  });
+  const unreadCount = computed(() => {
+    const list = appStore.messageInfo?.notificationDTOList;
+    return Array.isArray(list) ? list.length : 0;
   });
 
   const showMessageDrawer = ref(false);

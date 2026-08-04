@@ -34,8 +34,18 @@
             <n-checkbox value="PHONE">电话随访</n-checkbox>
           </n-checkbox-group>
         </n-form-item>
-        <n-form-item label="随访间隔(天)" path="followInterval">
-          <n-input-number v-model:value="formData.followInterval" :min="1" :max="365" style="width: 100%" />
+        <n-form-item label="随访间隔" path="followInterval">
+          <n-input-group>
+            <n-input-number v-model:value="formData.followInterval" :min="1" :max="99999" style="width: 60%" />
+            <n-select v-model:value="formData.intervalUnit" :options="intervalUnitOptions" style="width: 40%" />
+          </n-input-group>
+        </n-form-item>
+        <n-form-item label="年龄范围（可选）">
+          <n-input-group>
+            <n-input-number v-model:value="formData.ageMin" :min="0" :max="150" placeholder="最小" style="width: 50%" />
+            <n-input-number v-model:value="formData.ageMax" :min="0" :max="150" placeholder="最大" style="width: 50%" />
+          </n-input-group>
+          <span class="form-tip">留空表示不限制年龄；填写后只随访该年龄段客户</span>
         </n-form-item>
         <n-form-item label="是否启用">
           <n-switch v-model:value="formData.enabled" />
@@ -62,8 +72,10 @@
     NFormItem,
     NIcon,
     NInput,
+    NInputGroup,
     NInputNumber,
     NModal,
+    NSelect,
     NSpace,
     NSwitch,
     NTag,
@@ -99,8 +111,17 @@
     minAbnormalCount: 1,
     followMethods: ['SMS'] as string[],
     followInterval: 7,
+    intervalUnit: 'DAY',
+    ageMin: null as number | null,
+    ageMax: null as number | null,
     enabled: true,
   });
+
+  const intervalUnitOptions = [
+    { label: '天', value: 'DAY' },
+    { label: '小时', value: 'HOUR' },
+    { label: '分钟', value: 'MINUTE' },
+  ];
 
   const rules: any = {
     name: { required: true, message: '请输入规则名称', trigger: 'blur' },
@@ -173,10 +194,15 @@
       },
     },
     {
-      title: '间隔(天)',
+      title: '间隔',
       key: 'followInterval',
-      width: 80,
-      render: (row: any) => row.followInterval || row.followIntervalDays || 7,
+      width: 100,
+      render: (row: any) => {
+        const val = row.followInterval || row.followIntervalDays || 7;
+        const unit = row.intervalUnit || 'DAY';
+        const unitLabel = (intervalUnitOptions.find((o) => o.value === unit)?.label as string) || '天';
+        return `${val}${unitLabel}`;
+      },
     },
     {
       title: '状态',
@@ -223,6 +249,9 @@
       minAbnormalCount: 1,
       followMethods: ['SMS'],
       followInterval: 7,
+      intervalUnit: 'DAY',
+      ageMin: null,
+      ageMax: null,
       enabled: true,
     };
     showModal.value = true;

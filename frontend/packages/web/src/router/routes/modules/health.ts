@@ -73,6 +73,16 @@ const health: AppRouteRecordRaw = {
         permissions: ['HEALTH:READ'],
       },
     },
+    {
+      path: 'remark',
+      name: HealthRouteEnum.HEALTH_REMARK,
+      component: () => import('@/views/health/remark/index.vue'),
+      meta: {
+        locale: 'menu.healthMessage',
+        isTopMenu: true,
+        permissions: ['HEALTH:READ'],
+      },
+    },
   ],
 };
 

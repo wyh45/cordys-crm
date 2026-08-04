@@ -2,7 +2,22 @@
   <div class="health-examination">
     <CrmCard no-content-padding hide-footer>
       <div class="px-[16px] pb-[16px] pt-[20px]">
-        <n-space align="center" :size="12" class="filter-bar">
+        <n-space align="center" :size="12" class="filter-bar" wrap>
+          <n-input
+            v-model:value="keyword"
+            placeholder="姓名/手机/身份证/单位"
+            clearable
+            style="width: 200px"
+            @keyup.enter="fetchData"
+          />
+          <span class="filter-label">年龄</span>
+          <n-input-number v-model:value="ageMin" placeholder="最小" :min="0" style="width: 90px" />
+          <span>-</span>
+          <n-input-number v-model:value="ageMax" placeholder="最大" :min="0" style="width: 90px" />
+          <span class="filter-label">风险分</span>
+          <n-input-number v-model:value="riskMin" placeholder="最小" :min="0" :max="100" style="width: 90px" />
+          <span>-</span>
+          <n-input-number v-model:value="riskMax" placeholder="最大" :min="0" :max="100" style="width: 90px" />
           <n-date-picker
             v-model:value="dateRange"
             type="daterange"
@@ -11,8 +26,8 @@
             :is-date-disabled="(ts) => ts > Date.now()"
             @update:value="fetchData"
           />
-          <n-button type="primary" :loading="loading" @click="fetchData">{{ t('common.search') }}</n-button>
           <n-select v-model:value="sortBy" :options="sortOptions" style="width: 200px" @update:value="fetchData" />
+          <n-button type="primary" :loading="loading" @click="fetchData">{{ t('common.search') }}</n-button>
           <n-date-picker v-model:value="syncDate" type="date" style="width: 160px" :is-date-disabled="(ts) => ts > Date.now()" />
           <n-button type="warning" :loading="syncing" @click="handleSync">同步数据</n-button>
         </n-space>
@@ -77,6 +92,8 @@
     NDatePicker,
     NDivider,
     NEmpty,
+    NInput,
+    NInputNumber,
     NModal,
     NPagination,
     NSelect,
@@ -112,9 +129,15 @@
   const sortBy = ref('abnormalItems');
   const syncing = ref(false);
   const syncDate = ref<number | null>(Date.now() - 86400000);
+  const keyword = ref<string | null>(null);
+  const ageMin = ref<number | null>(null);
+  const ageMax = ref<number | null>(null);
+  const riskMin = ref<number | null>(null);
+  const riskMax = ref<number | null>(null);
 
   const sortOptions = [
     { label: '异常数降序（默认）', value: 'abnormalItems' },
+    { label: '风险分 高→低', value: 'riskScore:desc' },
     { label: '同步时间 近→远', value: 'syncTime:desc' },
     { label: '同步时间 远→近', value: 'syncTime:asc' },
     { label: '体检时间 近→远', value: 'examDate:desc' },
@@ -306,6 +329,11 @@
       const [sortField, sortOrder] = sortBy.value.split(':');
       params.sortBy = sortField;
       params.sortOrder = sortOrder || 'desc';
+      if (keyword.value) params.keyword = keyword.value;
+      if (ageMin.value != null) params.ageMin = ageMin.value;
+      if (ageMax.value != null) params.ageMax = ageMax.value;
+      if (riskMin.value != null) params.riskMin = riskMin.value;
+      if (riskMax.value != null) params.riskMax = riskMax.value;
       const res = await getHealthExamAbnormalCustomers(params);
       customers.value = Array.isArray(res) ? res : [];
       const archiveIds = customers.value.map((c) => c.archiveId).filter(Boolean) as string[];

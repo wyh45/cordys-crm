@@ -40,6 +40,7 @@ export const MarkHealthFollowContactedUrl = '/health/follow/mark-contacted'; // 
 export const RecordPhoneContactUrl = '/health/follow/record-phone-contact';
 export const RecordSmsPushUrl = '/health/follow/record-sms-push';
 export const BatchActionStatusUrl = '/health/follow/batch-action-status';
+export const HealthFollowByArchiveUrl = '/health/follow/by-archive'; // 客户随访记录（GET path: /by-archive/{archiveId}）
 
 // 健康知识库
 export const GetHealthKnowledgeListUrl = '/health/knowledge/page'; // 健康知识列表
@@ -75,3 +76,10 @@ export const DeleteFollowRuleUrl = '/health/rule/delete';
 export const EnableFollowRuleUrl = '/health/rule/enable';
 export const DisableFollowRuleUrl = '/health/rule/disable';
 export const EvaluateFollowRulesUrl = '/health/rule/evaluate';
+
+// 健康备注事项
+export const HealthRemarkByCustomerUrl = '/health/remark/by-customer'; // 按客户查询备注（path: /{customerId}）
+export const HealthRemarkSaveUrl = '/health/remark/save'; // 新增/更新备注
+export const HealthRemarkDeleteUrl = '/health/remark/delete'; // 删除备注
+export const HealthRemarkDoneUrl = '/health/remark/done'; // 标记已处理
+export const HealthRemarkPendingCountUrl = '/health/remark/pending-count'; // 当前用户待办数量
