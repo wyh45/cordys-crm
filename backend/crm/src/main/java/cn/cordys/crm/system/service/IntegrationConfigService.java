@@ -27,6 +27,7 @@ import cn.cordys.crm.system.mapper.ExtOrganizationConfigMapper;
 import cn.cordys.mybatis.BaseMapper;
 import cn.cordys.security.SessionUtils;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -39,6 +40,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @Transactional(rollbackFor = Exception.class)
 public class IntegrationConfigService {
@@ -293,6 +295,7 @@ public class IntegrationConfigService {
             String type = detail.getType();
             String content = detail.getContent();
 
+            try {
             if (Strings.CI.equals(type, ThirdDetailType.WECOM_SYNC.name())) {
                 ThirdConfigBaseDTO<?> dto = buildDto(
                         content,
@@ -371,6 +374,9 @@ public class IntegrationConfigService {
                         ThirdConfigTypeConstants.QCC.name()
                 );
                 configDTOs.add(dto);
+            }
+            } catch (Exception e) {
+                log.warn("skip unparseable config detail type={} id={}: {}", type, detail.getId(), e.getMessage());
             }
         }
 

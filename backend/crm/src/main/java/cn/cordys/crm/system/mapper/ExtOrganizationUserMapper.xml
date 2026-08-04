@@ -26,11 +26,18 @@
     <select id="countUserByDepartmentIds" resultType="java.lang.Integer">
         select count(user_id)
         from sys_organization_user
-        where department_id in
-        <foreach collection="departmentIds" item="departmentId" index="index" open="(" close=")" separator=",">
-            #{departmentId}
-        </foreach>
+        <where>
+        <if test="departmentIds != null and departmentIds.size() > 0">
+            department_id in
+            <foreach collection="departmentIds" item="departmentId" index="index" open="(" close=")" separator=",">
+                #{departmentId}
+            </foreach>
+        </if>
+        <if test="departmentIds == null or departmentIds.size() == 0">
+            and 1=0
+        </if>
         and organization_id = #{orgId}
+        </where>
     </select>
 
     <select id="list" resultType="cn.cordys.crm.system.dto.response.UserPageResponse">
@@ -68,10 +75,13 @@
         ) uc ON su.id = uc.user_id
         LEFT JOIN sys_user su_create ON sou.create_user = su_create.id
         LEFT JOIN sys_user su_update ON sou.update_user = su_update.id
-        where sou.department_id in
-        <foreach collection="request.departmentIds" item="departmentId" open="(" separator="," close=")">
-            #{departmentId}
-        </foreach>
+        <where>
+        <if test="request.departmentIds != null and request.departmentIds.size() > 0">
+            sou.department_id in
+            <foreach collection="request.departmentIds" item="departmentId" open="(" separator="," close=")">
+                #{departmentId}
+            </foreach>
+        </if>
         <if test="request.keyword != null and request.keyword != ''">
             and (
             su.name like concat('%', #{request.keyword},'%')
@@ -84,6 +94,7 @@
         <include refid="combine">
             <property name="combineSearch" value="request.combineSearch"/>
         </include>
+        </where>
         <include refid="sorts">
             <property name="sort" value="request.sort"/>
         </include>

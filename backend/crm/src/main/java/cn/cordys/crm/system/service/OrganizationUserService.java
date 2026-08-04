@@ -124,15 +124,20 @@ public class OrganizationUserService {
         String orderByClause = buildOrderByFieldClause(request.getDepartmentIds());
         request.setDepartmentIds(request.getDepartmentIds().stream().filter(id -> id.chars().allMatch(Character::isDigit)).toList());
         List<UserPageResponse> list = extOrganizationUserMapper.list(request, orderByClause);
-        handleData(list, request.getDepartmentIds().getFirst());
+        if (!request.getDepartmentIds().isEmpty()) {
+            handleData(list, request.getDepartmentIds().getFirst());
+        }
         return list;
     }
 
     private String buildOrderByFieldClause(List<String> departmentIds) {
         if (departmentIds == null || departmentIds.isEmpty()) {
-            return "1"; // 默认排序，如果无部门ID传入
+            return "1";
         }
         departmentIds = departmentIds.stream().filter(id -> id.chars().allMatch(Character::isDigit)).toList();
+        if (departmentIds.isEmpty()) {
+            return "1";
+        }
         StringJoiner sj = new StringJoiner(",", "FIELD(department_id, ", ")");
         for (String deptId : departmentIds) {
             sj.add("'" + deptId + "'");
