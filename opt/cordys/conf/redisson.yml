@@ -1,0 +1,7 @@
+singleServerConfig:
+  address: "redis://127.0.0.1:6380"
+  password: "CordysCRM@redis"
+  connectionPoolSize: 64
+  connectionMinimumIdleSize: 10
+threads: 4
+nettyThreads: 8

@@ -675,5 +675,26 @@
         ]
       }
     ]
+  },
+  {
+    "id": "HEALTH",
+    "name": "permission.health.name",
+    "children": [
+      {
+        "id": "HEALTH_MANAGEMENT",
+        "name": "permission.health.management.name",
+        "permissions": [
+          {
+            "id": "HEALTH:READ"
+          },
+          {
+            "id": "HEALTH:ADD"
+          },
+          {
+            "id": "HEALTH:UPDATE"
+          }
+        ]
+      }
+    ]
   }
 ]
