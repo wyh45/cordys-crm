@@ -177,7 +177,7 @@
   const propsEvent = ref<any>({});
   let loadList = async () => {};
   let setAdvanceFilter = (_filter: any) => {};
-  const customFieldsFilterConfig = ref([]);
+  const customFieldsFilterConfig = ref<any[]>([]);
 
   async function initTable() {
     try {
@@ -190,7 +190,7 @@
       propsEvent.value = res.propsEvent || {};
       loadList = res.loadList || (async () => {});
       setAdvanceFilter = res.setAdvanceFilter || (() => {});
-      customFieldsFilterConfig.value = result.customFieldsFilterConfig || [];
+      customFieldsFilterConfig.value = (result as any).customFieldsFilterConfig || [];
       tableReady.value = true;
       nextTick(() => searchData());
     } catch (err: any) {

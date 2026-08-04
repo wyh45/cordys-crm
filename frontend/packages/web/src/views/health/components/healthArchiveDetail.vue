@@ -607,7 +607,7 @@
   };
 
   // Columns — Allergy
-  const allergyColumns = [
+  const allergyColumns: any[] = [
     { title: t('health.allergen'), key: 'allergen', width: 160, render: (row: HealthAllergy) => row.allergen || '-' },
     {
       title: t('health.severity'),
@@ -631,7 +631,7 @@
   ];
 
   // Columns — History
-  const historyColumns = [
+  const historyColumns: any[] = [
     {
       title: t('health.diseaseName'),
       key: 'diseaseName',
@@ -667,7 +667,7 @@
   ];
 
   // Columns — Vaccination
-  const vaccinationColumns = [
+  const vaccinationColumns: any[] = [
     {
       title: t('health.vaccineName'),
       key: 'vaccineName',
@@ -709,7 +709,7 @@
     return new Date(tss).toISOString().slice(0, 10);
   }
 
-  const examColumns = [
+  const examColumns: any[] = [
     { title: t('health.examNo'), key: 'examNo', width: 130, render: (row: any) => row.examNo || '-' },
     {
       title: t('health.examDate'),
@@ -991,7 +991,7 @@
         id: historyEditingId.value,
         customerId: props.archiveId,
         diseaseName: historyForm.diseaseName.trim(),
-        diagnosisDate: historyForm.diagnosisDateTs ?? undefined,
+        diagnosisDate: historyForm.diagnosisDateTs ? new Date(historyForm.diagnosisDateTs).toISOString().slice(0, 10) : undefined,
         treatmentStatus: historyForm.treatmentStatus,
         remarks: historyForm.remarks,
       });
@@ -1058,8 +1058,8 @@
         id: vaccinationEditingId.value,
         customerId: props.archiveId,
         vaccineName: vaccinationForm.vaccineName.trim(),
-        vaccinateDate: vaccinationForm.vaccinateDateTs ?? undefined,
-        nextDoseDate: vaccinationForm.nextDoseDateTs ?? undefined,
+        vaccinateDate: vaccinationForm.vaccinateDateTs ? new Date(vaccinationForm.vaccinateDateTs).toISOString().slice(0, 10) : undefined,
+        nextDoseDate: vaccinationForm.nextDoseDateTs ? new Date(vaccinationForm.nextDoseDateTs).toISOString().slice(0, 10) : undefined,
       });
       Message.success(t('common.saveSuccess'));
       vaccinationModalVisible.value = false;
