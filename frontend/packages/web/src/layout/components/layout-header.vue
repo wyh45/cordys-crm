@@ -172,7 +172,7 @@
 </template>
 
 <script setup lang="ts">
-  import { useRoute } from 'vue-router';
+  import { useRoute, useRouter } from 'vue-router';
   import { NBadge, NButton, NDivider, NLayoutHeader, NPopover, NPopselect, useMessage } from 'naive-ui';
   import { LanguageOutline } from '@vicons/ionicons5';
 
@@ -208,6 +208,7 @@
   const CrmFollowDrawer = defineAsyncComponent(() => import('@/components/business/crm-follow-drawer/index.vue'));
 
   const route = useRoute();
+  const router = useRouter();
 
   const { success, warning, loading } = useMessage();
   const { t } = useI18n();
@@ -330,7 +331,7 @@
   function selectMoreActions(item: ActionsItem) {
     switch (item.key) {
       case 'helpDoc':
-        window.open(appStore.pageConfig.helpDoc, '_blank');
+        router.push('/help/manual');
         break;
       case 'apiDoc':
         const apiDocUrl = `${window.location.origin}/swagger-ui/index.html`;

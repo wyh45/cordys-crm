@@ -1,3 +1,7 @@
+export enum HelpRouteEnum {
+  HELP_MANUAL = 'helpManual',
+}
+
 export enum SystemRouteEnum {
   SYSTEM = 'system',
   SYSTEM_ORG = 'systemOrg',
