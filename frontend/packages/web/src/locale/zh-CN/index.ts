@@ -35,6 +35,8 @@ export default {
     'menu.agent': '智能体',
     'menu.tender': '标讯',
     'menu.health': '健康管理',
+    'menu.help': '使用手册',
+    'menu.help.manual': '帮助文档',
     'menu.settings.businessSetting': '企业设置',
     'menu.settings.license': 'License',
     'menu.settings.messageSetting': '消息设置',

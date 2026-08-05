@@ -35,6 +35,8 @@ export default {
     'menu.dashboard': 'Dashboard',
     'menu.agent': 'Agent',
     'menu.tender': 'Tender',
+    'menu.help': 'Manual',
+    'menu.help.manual': 'User Manual',
     'menu.settings.businessSetting': 'Enterprise',
     'menu.settings.license': 'License',
     'menu.settings.messageSetting': 'Notification',

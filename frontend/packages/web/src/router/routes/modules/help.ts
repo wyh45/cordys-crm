@@ -10,14 +10,14 @@ const help: AppRouteRecordRaw = {
   meta: {
     locale: 'menu.help',
     icon: 'iconicon_help_circle',
-    hideInMenu: true,
+    order: 99,
   },
   children: [
     {
       path: 'manual',
       name: HelpRouteEnum.HELP_MANUAL,
       component: () => import('@/views/help/manual.vue'),
-      meta: { locale: 'menu.help.manual', hideInMenu: true },
+      meta: { locale: 'menu.help.manual' },
     },
   ],
 };
