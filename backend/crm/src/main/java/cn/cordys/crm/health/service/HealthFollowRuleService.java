@@ -169,7 +169,6 @@ public class HealthFollowRuleService {
         if (watchItems.isEmpty()) return false;
 
         long matchedCount = exams.stream()
-            .filter(e -> Boolean.TRUE.equals(e.getIsAbnormal()))
             .filter(e -> e.getExamItem() != null && watchItems.stream()
                 .anyMatch(w -> e.getExamItem().contains(w)))
             .count();
@@ -356,7 +355,6 @@ public class HealthFollowRuleService {
                 List<String> matchedItems = new ArrayList<>();
                 for (HealthExamination exam : exams) {
                     if (exam.getExamItem() == null) continue;
-                    if (!Boolean.TRUE.equals(exam.getIsAbnormal())) continue;
                     if (watchItems.isEmpty() || watchItems.stream().anyMatch(w -> exam.getExamItem().contains(w))) {
                         if (seen.add(exam.getExamItem())) {
                             matchedItems.add(exam.getExamItem());
