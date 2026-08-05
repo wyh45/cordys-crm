@@ -20,11 +20,11 @@
         <p><strong>核心业务流程：</strong>同步体检数据 → AI解读异常项 → 随访规则评估 → 电话/短信随访 → 客户回访体检中心</p>
         <p><strong>系统角色：</strong></p>
         <n-table :single-line="false" size="small" style="margin: 12px 0">
-          <thead><tr><th>角色</th><th>用户名</th><th>默认密码</th><th>权限范围</th></tr></thead>
+          <thead><tr><th>角色</th><th>权限范围</th></tr></thead>
           <tbody>
-            <tr><td>管理员</td><td>admin</td><td>CordysCRM</td><td>系统全部功能，包括组织架构、角色权限、系统设置</td></tr>
-            <tr><td>医生/健康管理师</td><td>doctor</td><td>123456</td><td>健康管理模块：体检管理、健康档案、随访管理、AI解读、知识库、消息提醒</td></tr>
-            <tr><td>销售</td><td>sales</td><td>123456</td><td>客户管理模块：客户列表、商机、合同等</td></tr>
+            <tr><td>管理员</td><td>系统全部功能，包括组织架构、角色权限、系统设置</td></tr>
+            <tr><td>医生/健康管理师</td><td>健康管理模块：体检管理、健康档案、随访管理、AI解读、知识库、消息提醒</td></tr>
+            <tr><td>销售</td><td>客户管理模块：客户列表、商机、合同等</td></tr>
           </tbody>
         </n-table>
       </section>
@@ -32,7 +32,7 @@
       <section id="quickstart">
         <h2>二、快速入门</h2>
         <h3>2.1 首次登录</h3>
-        <p>使用管理员账号 admin / CordysCRM 登录系统。首次登录后建议立即修改密码。</p>
+        <p>联系系统管理员获取账号和初始密码，登录后建议立即修改密码。</p>
 
         <h3>2.2 创建组织架构</h3>
         <p>登录后依次进入 <strong>系统 → 组织架构</strong>，页面左侧显示部门树。系统已预置顶级部门"公司名称"。</p>
@@ -252,10 +252,10 @@
   function scrollToSection(key: string) {
     activeSection.value = key;
     const el = document.getElementById(key);
-    if (el) {
-      const top = el.offsetTop - 80;
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      contentRef.value?.scrollTo({ top: contentRef.value.scrollTop + top - 200, behavior: 'smooth' });
+    if (el && contentRef.value) {
+      const container = contentRef.value;
+      const offsetTop = el.offsetTop - container.offsetTop - 20;
+      container.scrollTo({ top: offsetTop, behavior: 'smooth' });
     }
   }
 </script>
