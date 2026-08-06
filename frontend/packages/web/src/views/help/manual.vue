@@ -200,8 +200,32 @@
         <p>进入<strong>系统 → 角色管理</strong>，可为角色分配成员，控制其可见菜单和操作权限。系统预置 doctor（健康管理）和 sales（销售）两个演示角色。</p>
       </section>
 
+      <section id="team">
+        <h2>十、团队账号管理（我的团队）</h2>
+        <p>为方便各业务负责人自主维护下属账号，系统提供<strong>分级团队管理</strong>功能。医生、销售负责人登录后可在 <strong>系统 → 我的团队</strong> 中直接增删改本团队子账号，无需管理员介入。</p>
+
+        <h3>10.1 角色与权限模型</h3>
+        <ul>
+          <li><strong>团队管理员：</strong>doctor（医生）、sales（销售）演示账号为各自团队的管理员，拥有团队成员的增删改、重置密码、启用/禁用全部权限，同时保留健康/销售业务的查看权限。</li>
+          <li><strong>团队成员（只读）：</strong>由管理员创建的子账号自动归属只读成员角色，仅能查看业务数据与本人记录，<strong>不能</strong>再创建或管理其他账号。</li>
+          <li><strong>管理员（admin）：</strong>不受团队范围限制，可管理全部账号（走“系统 → 组织架构”）。</li>
+        </ul>
+
+        <h3>10.2 添加团队成员</h3>
+        <p>进入<strong>系统 → 我的团队</strong> → 点击<strong>添加成员</strong> → 填写姓名、手机号（即登录账号）、选择启用状态 → 确认。新成员自动绑定当前管理员对应的只读角色，默认密码为手机号后六位。</p>
+
+        <h3>10.3 管理成员</h3>
+        <ul>
+          <li><strong>编辑：</strong>修改成员姓名、手机号、启用状态。</li>
+          <li><strong>重置密码：</strong>忘记密码时可一键重置为默认密码（手机号后六位）。</li>
+          <li><strong>启用/禁用：</strong>禁用后该账号无法登录，数据保留。</li>
+          <li><strong>删除：</strong>移除该团队成员。</li>
+        </ul>
+        <p>注：团队管理员只能管理<strong>本角色</strong>下的账号，无法越权操作其他团队的成员。</p>
+      </section>
+
       <section id="faq">
-        <h2>十、常见问题</h2>
+        <h2>十一、常见问题</h2>
         <n-collapse>
           <n-collapse-item title="Q1: 为什么体检管理页面的数据变少了？" name="1">
             <p>检查筛选条件是否开启。点击筛选区域检查日期范围、年龄范围、风险评分范围是否限制了结果。关键词搜索框清空后回车刷新。如果仍无数据，检查同步日志确认体检数据是否成功拉取。</p>
@@ -246,7 +270,8 @@
     { label: '八、健康知识库', key: 'knowledge' },
     { label: '系统管理功能', key: 'system-group', type: 'group', groupKey: 'system-group' },
     { label: '九、组织管理', key: 'org' },
-    { label: '十、常见问题', key: 'faq', type: 'group', groupKey: 'faq-group' },
+    { label: '十、团队账号管理', key: 'team' },
+    { label: '十一、常见问题', key: 'faq', type: 'group', groupKey: 'faq-group' },
   ];
 
   function scrollToSection(key: string) {
