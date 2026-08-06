@@ -14,4 +14,7 @@ public class UserPageRequest extends BasePageRequest {
     @Schema(description = "部门id")
     private List<@NotBlank String> departmentIds;
 
+    @Schema(description = "角色id（我的团队按角色过滤）")
+    private List<String> roleIds;
+
 }

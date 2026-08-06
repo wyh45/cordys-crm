@@ -41,6 +41,7 @@ export default {
     'menu.settings.license': 'License',
     'menu.settings.messageSetting': 'Notification',
     'menu.settings.log': 'Logs',
+    'menu.settings.team': 'My Team',
     'navbar.action.locale': 'Switch to English',
     ...sys,
     ...localeSettings,

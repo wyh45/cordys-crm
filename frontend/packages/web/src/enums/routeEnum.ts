@@ -1,4 +1,5 @@
 export enum HelpRouteEnum {
+  HELP = 'help',
   HELP_MANUAL = 'helpManual',
 }
 
@@ -11,6 +12,7 @@ export enum SystemRouteEnum {
   SYSTEM_LICENSE = 'systemLicense',
   SYSTEM_LOG = 'systemLog',
   SYSTEM_MESSAGE = 'systemMessage',
+  SYSTEM_TEAM = 'systemTeam',
 }
 
 export enum OpportunityRouteEnum {

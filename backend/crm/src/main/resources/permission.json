@@ -33,6 +33,28 @@
         ]
       },
       {
+        "id": "TEAM_MEMBER",
+        "name": "permission.system.teamMember.name",
+        "permissions": [
+          {
+            "id": "MEMBER:READ"
+          },
+          {
+            "id": "MEMBER:ADD"
+          },
+          {
+            "id": "MEMBER:UPDATE"
+          },
+          {
+            "id": "MEMBER:DELETE"
+          },
+          {
+            "id": "MEMBER:RESET_PASSWORD",
+            "name": "permission.teamMember.reset_password"
+          }
+        ]
+      },
+      {
         "id": "SYSTEM_ROLE",
         "name": "permission.system.role.name",
         "permissions": [

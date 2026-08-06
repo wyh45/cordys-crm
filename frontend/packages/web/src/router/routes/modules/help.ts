@@ -5,7 +5,8 @@ import type { AppRouteRecordRaw } from '../types';
 
 const help: AppRouteRecordRaw = {
   path: '/help',
-  name: HelpRouteEnum.HELP_MANUAL,
+  name: HelpRouteEnum.HELP,
+  redirect: '/help/manual',
   component: DEFAULT_LAYOUT,
   meta: {
     locale: 'menu.help',

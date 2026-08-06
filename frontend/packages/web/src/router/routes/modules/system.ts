@@ -17,6 +17,7 @@ const system: AppRouteRecordRaw = {
       'SYSTEM_NOTICE:READ',
       'SYSTEM_SETTING:READ',
       'OPERATION_LOG:READ',
+      'MEMBER:READ',
     ],
     icon: 'iconicon_set_up',
     collapsedLocale: 'menu.collapsedSettings',
@@ -74,6 +75,15 @@ const system: AppRouteRecordRaw = {
       meta: {
         locale: 'menu.settings.log',
         permissions: ['OPERATION_LOG:READ'],
+      },
+    },
+    {
+      path: 'team',
+      name: SystemRouteEnum.SYSTEM_TEAM,
+      component: () => import('@/views/system/team/index.vue'),
+      meta: {
+        locale: 'menu.settings.team',
+        permissions: ['MEMBER:READ'],
       },
     },
   ],

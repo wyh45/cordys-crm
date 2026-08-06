@@ -18,6 +18,7 @@ import useMessageApi from '@lib/shared/api/modules/system/message';
 import useModuleApi from '@lib/shared/api/modules/system/module';
 import useOrgApi from '@lib/shared/api/modules/system/org';
 import useRoleApi from '@lib/shared/api/modules/system/role';
+import useTeamApi from '@lib/shared/api/modules/system/team';
 
 import useDiscreteApi from '@/hooks/useDiscreteApi';
 
@@ -31,6 +32,7 @@ const CDR = createAxios({
 });
 
 const orgApi = useOrgApi(CDR);
+const teamApi = useTeamApi(CDR);
 const sysApi = useSysApi(CDR);
 const clueApi = useClueApi(CDR);
 const roleApi = useRoleApi(CDR);
@@ -686,6 +688,16 @@ export const {
   batchResetUserPassword,
   checkSyncUserFromThird,
 } = orgApi;
+
+export const {
+  getTeamMemberList,
+  addTeamMember,
+  getTeamMemberDetail,
+  updateTeamMember,
+  resetTeamMemberPassword,
+  batchToggleStatusTeamMember,
+  deleteTeamMember,
+} = teamApi;
 
 export const {
   getRoles,

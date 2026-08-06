@@ -44,6 +44,14 @@ public class PermissionConstants {
 
     /*------ end: SYS_DEPARTMENT ------*/
 
+    /*------ start: TEAM_MEMBER ------*/
+    public static final String MEMBER_READ = "MEMBER:READ";
+    public static final String MEMBER_ADD = "MEMBER:ADD";
+    public static final String MEMBER_UPDATE = "MEMBER:UPDATE";
+    public static final String MEMBER_DELETE = "MEMBER:DELETE";
+    public static final String MEMBER_RESET_PASSWORD = "MEMBER:RESET_PASSWORD";
+    /*------ end: TEAM_MEMBER ------*/
+
     /*------ start: SYSTEM_SETTING ------*/
     public static final String SYSTEM_SETTING_READ = "SYSTEM_SETTING:READ";
     public static final String SYSTEM_SETTING_UPDATE = "SYSTEM_SETTING:UPDATE";

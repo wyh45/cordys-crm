@@ -88,6 +88,14 @@
             or su.phone like concat('%', #{request.keyword},'%')
             )
         </if>
+        <if test="request.roleIds != null and request.roleIds.size() > 0">
+            and sou.user_id in (
+            select user_id from sys_user_role where role_id in
+            <foreach collection="request.roleIds" item="roleId" open="(" separator="," close=")">
+                #{roleId}
+            </foreach>
+            )
+        </if>
         <include refid="filters">
             <property name="filters" value="request.filters"/>
         </include>

@@ -237,15 +237,14 @@ public class UserLoginService {
      * 检查用户状态是否正常
      */
     private void checkUserStatus(UserDTO userDTO) {
-        LambdaQueryWrapper<OrganizationUser> queryWrapper = new LambdaQueryWrapper<OrganizationUser>()
-                .eq(OrganizationUser::getUserId, userDTO.getId())
-                .eq(OrganizationUser::getEnable, true);
-
+        OrganizationUser example = new OrganizationUser();
+        example.setUserId(userDTO.getId());
+        example.setEnable(true);
         if (StringUtils.isNotBlank(userDTO.getLastOrganizationId())) {
-            queryWrapper.eq(OrganizationUser::getOrganizationId, userDTO.getLastOrganizationId());
+            example.setOrganizationId(userDTO.getLastOrganizationId());
         }
 
-        List<OrganizationUser> orgUsers = organizationUserMapper.selectListByLambda(queryWrapper);
+        List<OrganizationUser> orgUsers = organizationUserMapper.select(example);
         if (CollectionUtils.isEmpty(orgUsers)) {
             throw new DisabledAccountException(Translator.get("password_is_incorrect"));
         }
