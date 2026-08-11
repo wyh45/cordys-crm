@@ -73,6 +73,7 @@ public class HealthFollowRuleController {
         private String intervalUnit;
         private String archiveId;
         private String archiveNo;
+        private String examNo;
         private String customerName;
         private String phone;
         private int abnormalCount;

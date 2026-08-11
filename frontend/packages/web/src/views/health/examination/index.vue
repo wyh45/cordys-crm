@@ -2,6 +2,30 @@
   <div class="health-examination">
     <CrmCard no-content-padding hide-footer>
       <div class="px-[16px] pb-[16px] pt-[20px]">
+        <div class="stat-row">
+          <div class="stat-card stat-primary">
+            <div class="stat-label">体检数据总数</div>
+            <div class="stat-value">{{ statData?.totalExamRecords ?? '-' }}</div>
+          </div>
+          <div class="stat-card stat-warning">
+            <div class="stat-label">异常客户数</div>
+            <div class="stat-value">{{ statData?.abnormalExamRecords ?? '-' }}</div>
+          </div>
+          <div class="stat-card stat-info">
+            <div class="stat-label">异常率</div>
+            <div class="stat-value">{{ statData?.abnormalRate ?? 0 }}%</div>
+          </div>
+          <div class="stat-card stat-sync">
+            <div class="stat-label">每日同步客户数（近 {{ statData?.dailySync?.length ?? 0 }} 天）</div>
+            <div class="stat-sync-list">
+              <n-tag v-for="d in statData?.dailySync ?? []" :key="d.date" size="small" type="info">
+                {{ d.date.slice(5) }}：{{ d.customerCount }}人
+              </n-tag>
+              <span v-if="!statData?.dailySync?.length" class="text-[var(--text-color-3)]">暂无</span>
+            </div>
+          </div>
+        </div>
+
         <n-space align="center" :size="12" class="filter-bar" wrap>
           <n-input
             v-model:value="keyword"
@@ -108,8 +132,13 @@
 
   import CrmCard from '@/components/pure/crm-card/index.vue';
 
-  import type { CustomerAbnormalDetail } from '@/api/modules';
-  import { batchInterpretationStatus, getHealthExamAbnormalCustomers, getInterpretationHistory } from '@/api/modules';
+  import type { CustomerAbnormalDetail, HealthExamAbnormalStat } from '@/api/modules';
+  import {
+    batchInterpretationStatus,
+    getHealthExamAbnormalCustomers,
+    getHealthExamAbnormalStat,
+    getInterpretationHistory,
+  } from '@/api/modules';
 
   import { HealthRouteEnum } from '@/enums/routeEnum';
 
@@ -134,6 +163,15 @@
   const ageMax = ref<number | null>(null);
   const riskMin = ref<number | null>(null);
   const riskMax = ref<number | null>(null);
+  const statData = ref<HealthExamAbnormalStat | null>(null);
+
+  async function fetchStat() {
+    try {
+      statData.value = await getHealthExamAbnormalStat({});
+    } catch {
+      // ignore stat load failure
+    }
+  }
 
   const sortOptions = [
     { label: '异常数降序（默认）', value: 'abnormalItems' },
@@ -163,6 +201,7 @@
     },
     { title: '档案编号', key: 'archiveNo', width: 140, render: (row: CustomerAbnormalDetail) => row.archiveNo || '-' },
     { title: '手机号', key: 'phone', width: 140, render: (row: CustomerAbnormalDetail) => maskPhone(row.phone) },
+    { title: '体检号', key: 'examNo', width: 150, render: (row: CustomerAbnormalDetail) => row.examNo || '-' },
     {
       title: '同步状态',
       key: 'synced',
@@ -370,6 +409,7 @@
   }
 
   fetchData();
+  fetchStat();
 </script>
 
 <style lang="less" scoped>
@@ -379,5 +419,47 @@
   }
   .filter-bar {
     margin-bottom: 16px;
+  }
+  .stat-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    flex: 1;
+    min-width: 140px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    background: var(--text-color-5, #f5f5f5);
+    border-left: 3px solid var(--primary-color);
+  }
+  .stat-card.stat-primary {
+    border-left-color: var(--primary-color);
+  }
+  .stat-card.stat-warning {
+    border-left-color: #faad14;
+  }
+  .stat-card.stat-info {
+    border-left-color: #1890ff;
+  }
+  .stat-card.stat-sync {
+    flex: 2.5;
+    min-width: 320px;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-color-3, #999);
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text-color-1, #333);
+  }
+  .stat-sync-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 </style>

@@ -196,12 +196,19 @@ export interface CustomerAbnormalStat {
   abnormalRate: number;
 }
 
+export interface DailySyncStat {
+  date: string;
+  customerCount: number;
+  recordCount: number;
+}
+
 export interface HealthExamAbnormalStat {
   byItem: ExamItemStat[];
   byCustomer: CustomerAbnormalStat[];
   totalExamRecords: number;
   abnormalExamRecords: number;
   abnormalRate: number;
+  dailySync: DailySyncStat[];
 }
 
 export interface HealthExamAbnormalParams {
@@ -360,6 +367,7 @@ export interface CustomerAbnormalDetail {
   customerId: string;
   archiveId?: string;
   archiveNo?: string;
+  examNo?: string;
   customerName?: string;
   phone?: string;
   unit?: string;
@@ -382,6 +390,7 @@ export interface RuleMatchedArchive {
   intervalUnit?: string;
   archiveId: string;
   archiveNo?: string;
+  examNo?: string;
   customerName?: string;
   phone?: string;
   abnormalCount: number;

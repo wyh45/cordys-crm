@@ -35,7 +35,8 @@ public class HealthSchemaMigrationRunner implements ApplicationRunner {
             "UPDATE sys_role SET name='销售' WHERE id='demo_sales'",
             "UPDATE sys_user SET name='销售' WHERE id='sales'",
             "INSERT INTO sys_organization (id, name, create_time, update_time, create_user, update_user) SELECT '100001', 'default', UNIX_TIMESTAMP()*1000, UNIX_TIMESTAMP()*1000, 'admin', 'admin' FROM dual WHERE NOT EXISTS (SELECT 1 FROM sys_organization WHERE id='100001')",
-            "INSERT INTO sys_department (id, name, organization_id, parent_id, pos, create_time, update_time, create_user, update_user, resource, resource_id) SELECT '100001_root_dept', '公司名称', '100001', 'NONE', 100001, UNIX_TIMESTAMP()*1000, UNIX_TIMESTAMP()*1000, 'admin', 'admin', 'INTERNAL', NULL FROM dual WHERE NOT EXISTS (SELECT 1 FROM sys_department WHERE id='100001_root_dept')"
+            "INSERT INTO sys_department (id, name, organization_id, parent_id, pos, create_time, update_time, create_user, update_user, resource, resource_id) SELECT '100001_root_dept', '公司名称', '100001', 'NONE', 100001, UNIX_TIMESTAMP()*1000, UNIX_TIMESTAMP()*1000, 'admin', 'admin', 'INTERNAL', NULL FROM dual WHERE NOT EXISTS (SELECT 1 FROM sys_department WHERE id='100001_root_dept')",
+            "ALTER TABLE health_examination MODIFY COLUMN result_value VARCHAR(2000)"
         };
         try (Connection conn = dataSource.getConnection(); Statement stmt = conn.createStatement()) {
             log.info("health schema migration on catalog={}", conn.getCatalog());

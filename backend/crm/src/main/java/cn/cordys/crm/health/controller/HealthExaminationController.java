@@ -2,6 +2,7 @@ package cn.cordys.crm.health.controller;
 
 import cn.cordys.crm.health.domain.HealthArchive;
 import cn.cordys.crm.health.domain.HealthExamination;
+import cn.cordys.crm.health.util.AbnormalEvaluator;
 import cn.cordys.mybatis.BaseMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -58,8 +59,38 @@ public class HealthExaminationController {
         resp.setTotalExamRecords(totalExams);
         resp.setAbnormalExamRecords(abnormalExams);
         resp.setAbnormalRate(totalExams > 0 ? Math.round((double) abnormalExams / totalExams * 10000) / 100.0 : 0.0);
+        resp.setDailySync(getDailySyncStats());
 
         return resp;
+    }
+
+    private List<DailySyncStat> getDailySyncStats() {
+        List<HealthExamination> all = examMapper.select(new HealthExamination());
+        Map<String, Set<String>> dayCustomers = new HashMap<>();
+        Map<String, Integer> dayRecords = new HashMap<>();
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd");
+        if (all != null) {
+            for (HealthExamination e : all) {
+                Long ct = e.getCreateTime();
+                if (ct == null || ct <= 0) continue;
+                String day = fmt.format(new java.util.Date(ct));
+                dayCustomers.computeIfAbsent(day, k -> new HashSet<>()).add(e.getCustomerId());
+                dayRecords.merge(day, 1, Integer::sum);
+            }
+        }
+        List<String> days = new ArrayList<>(dayCustomers.keySet());
+        days.sort(java.util.Collections.reverseOrder());
+        List<DailySyncStat> result = new ArrayList<>();
+        int n = 0;
+        for (String day : days) {
+            if (n++ >= 14) break;
+            DailySyncStat s = new DailySyncStat();
+            s.setDate(day);
+            s.setCustomerCount(dayCustomers.get(day).size());
+            s.setRecordCount(dayRecords.get(day));
+            result.add(s);
+        }
+        return result;
     }
 
     /**
@@ -93,7 +124,7 @@ public class HealthExaminationController {
             List<HealthExamination> items = entry.getValue();
             if (items.size() < minRecords) continue;
 
-            long abnormalCount = items.stream().filter(e -> Boolean.TRUE.equals(e.getIsAbnormal())).count();
+            long abnormalCount = items.stream().filter(this::isExamAbnormal).count();
             double rate = (double) abnormalCount / items.size();
 
             ExamItemStat stat = new ExamItemStat();
@@ -146,7 +177,7 @@ public class HealthExaminationController {
 
         for (Map.Entry<String, List<HealthExamination>> entry : byCustomer.entrySet()) {
             List<HealthExamination> items = entry.getValue();
-            long abnormalCount = items.stream().filter(e -> Boolean.TRUE.equals(e.getIsAbnormal())).count();
+            long abnormalCount = items.stream().filter(this::isExamAbnormal).count();
 
             CustomerAbnormalStat stat = new CustomerAbnormalStat();
             stat.setCustomerId(entry.getKey());
@@ -198,11 +229,15 @@ public class HealthExaminationController {
         for (HealthExamination exam : all) {
             if (startDate != null && exam.getExamDate() != null && exam.getExamDate() < startDate) continue;
             if (endDate != null && exam.getExamDate() != null && exam.getExamDate() > endDate) continue;
-            if (Boolean.TRUE.equals(exam.getIsAbnormal()) && exam.getCustomerId() != null) {
+            if (isExamAbnormal(exam) && exam.getCustomerId() != null) {
                 abnormalCustomers.add(exam.getCustomerId());
             }
         }
         return abnormalCustomers.size();
+    }
+
+    private boolean isExamAbnormal(HealthExamination e) {
+        return Boolean.TRUE.equals(AbnormalEvaluator.isAbnormal(e.getResultValue(), e.getReferenceRange(), e.getResultFlag()));
     }
 
     @GetMapping("/abnormal/customers")
@@ -264,7 +299,7 @@ public class HealthExaminationController {
                 if (riskMax != null && (archive.getRiskScore() == null || archive.getRiskScore() > riskMax)) continue;
             }
             List<HealthExamination> abnormalExams = items.stream()
-                .filter(e -> Boolean.TRUE.equals(e.getIsAbnormal()))
+                .filter(this::isExamAbnormal)
                 .collect(Collectors.toList());
             if (abnormalOnly && abnormalExams.isEmpty()) continue;
 
@@ -288,6 +323,10 @@ public class HealthExaminationController {
             HealthExamination first = items.get(0);
             detail.setExamDate(first.getExamDate());
             detail.setSyncTime(first.getCreateTime());
+            detail.setExamNo(items.stream()
+                .filter(e -> e.getExamNo() != null)
+                .max(Comparator.comparing(HealthExamination::getExamDate, Comparator.nullsFirst(Comparator.naturalOrder())))
+                .map(HealthExamination::getExamNo).orElse(null));
             result.add(detail);
         }
         Set<String> syncedIds = new HashSet<>();
@@ -336,6 +375,7 @@ public class HealthExaminationController {
         private String customerId;
         private String archiveId;
         private String archiveNo;
+        private String examNo;
         private String customerName;
         private String phone;
         private String unit;
@@ -358,6 +398,14 @@ public class HealthExaminationController {
         private long totalExamRecords;
         private long abnormalExamRecords;
         private double abnormalRate; // 百分比
+        private List<DailySyncStat> dailySync;
+    }
+
+    @lombok.Data
+    public static class DailySyncStat {
+        private String date;
+        private int customerCount;
+        private int recordCount;
     }
 
     @lombok.Data

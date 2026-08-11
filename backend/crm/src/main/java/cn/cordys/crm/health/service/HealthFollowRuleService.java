@@ -5,6 +5,7 @@ import cn.cordys.crm.health.domain.HealthArchive;
 import cn.cordys.crm.health.domain.HealthExamination;
 import cn.cordys.crm.health.domain.HealthFollowRecord;
 import cn.cordys.crm.health.domain.HealthFollowRule;
+import cn.cordys.crm.health.util.AbnormalEvaluator;
 import cn.cordys.mybatis.BaseMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -355,15 +356,23 @@ public class HealthFollowRuleService {
                 List<String> matchedItems = new ArrayList<>();
                 for (HealthExamination exam : exams) {
                     if (exam.getExamItem() == null) continue;
-                    if (watchItems.isEmpty() || watchItems.stream().anyMatch(w -> exam.getExamItem().contains(w))) {
-                        if (seen.add(exam.getExamItem())) {
-                            matchedItems.add(exam.getExamItem());
-                        }
+                    boolean nameMatched = watchItems.isEmpty()
+                        || watchItems.stream().anyMatch(w -> exam.getExamItem().contains(w));
+                    if (!nameMatched) continue;
+                    if (!Boolean.TRUE.equals(AbnormalEvaluator.isAbnormal(
+                            exam.getResultValue(), exam.getReferenceRange(), exam.getResultFlag()))) continue;
+                    if (seen.add(exam.getExamItem())) {
+                        matchedItems.add(exam.getExamItem());
                     }
                 }
 
                 if (matchedItems.size() < threshold) continue;
                 if (!ageMatches(rule, archive)) continue;
+
+                String latestExamNo = exams.stream()
+                    .filter(e -> e.getExamNo() != null)
+                    .max(Comparator.comparing(HealthExamination::getExamDate, Comparator.nullsFirst(Comparator.naturalOrder())))
+                    .map(HealthExamination::getExamNo).orElse(null);
 
                 cn.cordys.crm.health.controller.HealthFollowRuleController.RuleMatchedArchive item =
                     new cn.cordys.crm.health.controller.HealthFollowRuleController.RuleMatchedArchive();
@@ -379,6 +388,7 @@ public class HealthFollowRuleService {
                 item.setIntervalUnit(rule.getIntervalUnit() != null ? rule.getIntervalUnit() : "DAY");
                 item.setArchiveId(archive.getId());
                 item.setArchiveNo(archive.getArchiveNo());
+                item.setExamNo(latestExamNo);
                 item.setCustomerName(archive.getCustomerName());
                 item.setPhone(archive.getPhone());
                 item.setAbnormalCount(matchedItems.size());

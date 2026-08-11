@@ -4,6 +4,7 @@ import cn.cordys.common.uid.IDGenerator;
 import cn.cordys.crm.health.domain.HealthArchive;
 import cn.cordys.crm.health.domain.HealthArchiveMapping;
 import cn.cordys.crm.health.domain.HealthExamination;
+import cn.cordys.crm.health.util.AbnormalEvaluator;
 import cn.cordys.mybatis.BaseMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -65,6 +66,21 @@ public class HealthSyncService {
 
     // 同步结果缓存（按 startDate 存储），支持多个日期范围并发同步
     private final java.util.concurrent.ConcurrentHashMap<String, SyncResult> syncResults = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 查询已同步的最新体检日期（用于断点续传补漏）
+     */
+    public java.time.LocalDate getLatestSyncedDate() {
+        List<HealthExamination> all = examMapper.select(new HealthExamination());
+        if (all == null || all.isEmpty()) return null;
+        long maxTs = 0L;
+        for (HealthExamination e : all) {
+            if (e.getExamDate() != null && e.getExamDate() > maxTs) maxTs = e.getExamDate();
+        }
+        if (maxTs == 0L) return null;
+        return new java.util.Date(maxTs).toInstant()
+            .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+    }
 
     /**
      * 获取指定同步任务的状态（按 startDate 查找）
@@ -250,7 +266,7 @@ public class HealthSyncService {
             exam.setExamItem(item.getCheckIndexName());
             exam.setResultValue(item.getResultValue());
             exam.setReferenceRange(item.getTextRef());
-            exam.setIsAbnormal(item.isAbnormal());
+            exam.setIsAbnormal(AbnormalEvaluator.isAbnormal(item.getResultValue(), item.getTextRef(), item.getResultFlag()));
             exam.setResultFlag(item.getResultFlag());
             exam.setCreateTime(System.currentTimeMillis());
             examMapper.insert(exam);

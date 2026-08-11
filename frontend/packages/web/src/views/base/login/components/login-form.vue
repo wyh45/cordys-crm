@@ -8,8 +8,8 @@
   </div>
   <div v-else class="login-form" :style="props.isPreview ? 'height: inherit' : 'height: 100vh'">
     <div class="title">
-      <div class="flex justify-center">
-        <img :src="innerLogo" class="h-[52px] w-[240px]" />
+      <div class="mt-[12px] flex justify-center">
+        <span class="text-[24px] font-bold" style="color: var(--primary-color)">昊邦健康管理系统</span>
       </div>
       <div class="title-0 mt-[16px] flex justify-center">
         <span class="title-welcome">

@@ -37,7 +37,7 @@ const defaultThemeConfig = {
   customTheme: '#008d91',
 };
 const defaultLoginConfig = {
-  title: 'Cordys CRM',
+  title: '昊邦健康管理系统',
   icon: [],
   loginLogo: [],
   loginImage: [],

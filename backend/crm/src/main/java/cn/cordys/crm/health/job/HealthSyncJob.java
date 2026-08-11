@@ -19,14 +19,21 @@ public class HealthSyncJob implements Job {
 
     @Override
     public void execute(JobExecutionContext context) {
-        String yesterday = LocalDate.now().minusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE);
-        log.info("[HealthSyncJob] Auto-syncing exam data for {}", yesterday);
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        LocalDate latest = healthSyncService.getLatestSyncedDate();
+        LocalDate start = latest != null ? latest.plusDays(1) : yesterday.minusDays(30);
+        if (start.isAfter(yesterday)) {
+            log.info("[HealthSyncJob] Already up-to-date, skip (latest={}, yesterday={})", latest, yesterday);
+            return;
+        }
+        DateTimeFormatter fmt = DateTimeFormatter.ISO_LOCAL_DATE;
+        log.info("[HealthSyncJob] Catch-up sync {} ~ {}", start, yesterday);
         try {
-            HealthSyncService.SyncResult result = healthSyncService.syncByDateRange(yesterday, yesterday);
-            log.info("[HealthSyncJob] Synced {}: total={} success={} fail={}",
-                yesterday, result.getTotalRecords(), result.getSuccessCount(), result.getFailCount());
+            HealthSyncService.SyncResult result = healthSyncService.syncByDateRange(start.format(fmt), yesterday.format(fmt));
+            log.info("[HealthSyncJob] Synced {}~{}: total={} success={} fail={}",
+                start, yesterday, result.getTotalRecords(), result.getSuccessCount(), result.getFailCount());
         } catch (Exception e) {
-            log.error("[HealthSyncJob] Sync failed for {}: {}", yesterday, e.getMessage());
+            log.error("[HealthSyncJob] Sync failed {}~{}: {}", start, yesterday, e.getMessage());
         }
     }
 }

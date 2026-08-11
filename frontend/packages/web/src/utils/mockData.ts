@@ -21,7 +21,7 @@ export const DEFAULT_LOGIN_BANNER = '/images/login-banner.png';
  * Mock page configuration for dev mode
  */
 export const MOCK_PAGE_CONFIG = {
-  title: 'Cordys CRM',
+  title: '昊邦健康管理系统',
   icon: [],
   loginLogo: [{ url: DEFAULT_LOGIN_LOGO }],
   loginImage: [{ url: DEFAULT_LOGIN_BANNER }],

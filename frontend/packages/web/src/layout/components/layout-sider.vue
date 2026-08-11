@@ -16,8 +16,8 @@
         "
         :class="`flex justify-center py-[14px] ${appStore.menuCollapsed ? 'px-[16px]' : 'px-[24px]'}`"
       >
-        <CrmSvg v-if="appStore.menuCollapsed" name="CORDYS" height="40px" width="40px" />
-        <CrmSvg v-else name="logo_CORDYS" height="28px" width="130px" />
+        <span v-if="appStore.menuCollapsed" class="text-[18px] font-bold" style="color: var(--primary-color)">昊</span>
+        <span v-else class="text-[15px] font-bold whitespace-nowrap" style="color: var(--primary-color)">昊邦健康管理系统</span>
       </div>
       <n-scrollbar content-style="min-height: 500px;height: 100%;width: 100%">
         <n-menu

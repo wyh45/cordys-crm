@@ -1,7 +1,7 @@
 <template>
   <n-layout-header class="flex" bordered>
-    <div class="flex min-w-[180px] max-w-[300px] justify-center px-[24px] py-[14px]">
-      <img :src="innerLogo" class="h-[28px]" />
+    <div class="flex min-w-[180px] max-w-[360px] items-center justify-center gap-[8px] px-[16px] py-[14px]">
+      <span class="whitespace-nowrap text-[15px] font-bold" style="color: var(--primary-color)">昊邦健康管理系统</span>
     </div>
     <div class="flex flex-1 items-center justify-between px-[16px]">
       <CrmTopMenu />
@@ -61,7 +61,7 @@
           <template #versionInfoSlot>
             <n-popover position="left" content-class="w-[320px]" class="!p-[16px]">
               <div class="flex flex-col gap-[8px]">
-                <CrmSvg name="logo_CORDYS" height="22px" width="100px" />
+                <span class="text-[14px] font-bold" style="color: var(--primary-color)">昊邦健康管理系统</span>
                 <div
                   class="flex cursor-pointer items-center gap-[8px] text-[14px] text-[var(--color-text-1)]"
                   @click="copyVersion(appStore.versionInfo.currentVersion)"
@@ -132,7 +132,7 @@
                   </div>
                 </div>
                 <div class="flex items-center justify-between">
-                  <div class="text-[12px] leading-[20px] text-[var(--text-n4)]">Cordys CRM</div>
+                  <div class="text-[12px] leading-[20px] text-[var(--text-n4)]">昊邦健康管理系统</div>
                   <div class="text-[12px] leading-[20px] text-[var(--text-n4)]">
                     {{ appStore.versionInfo.copyright }}
                   </div>

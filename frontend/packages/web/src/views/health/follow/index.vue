@@ -235,6 +235,7 @@
   interface MergedArchive {
     archiveId: string;
     archiveNo?: string;
+    examNo?: string;
     customerName?: string;
     phone?: string;
     abnormalCount: number;
@@ -274,6 +275,7 @@
         map.set(key, {
           archiveId: a.archiveId,
           archiveNo: a.archiveNo,
+          examNo: a.examNo,
           customerName: a.customerName,
           phone: a.phone,
           abnormalCount: a.abnormalCount,
@@ -484,6 +486,11 @@
       title: t('health.phone'),
       key: 'phone',
       width: 130,
+    },
+    {
+      title: '体检号',
+      key: 'examNo',
+      width: 150,
     },
     {
       title: t('health.abnormalItems'),
