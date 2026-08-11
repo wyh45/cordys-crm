@@ -581,14 +581,16 @@
       title: t('health.matchedExamItems'),
       key: 'matchedExamItems',
       width: 200,
-      render: (row: MergedArchive) =>
-        h(
-          'div',
-          { class: 'flex flex-wrap gap-[4px]' },
-          (row.matchedExamItems || []).map((item: string) =>
-            h(NTag, { type: 'warning', size: 'small', bordered: false }, () => item)
-          )
-        ),
+      render: (row: MergedArchive) => {
+        const items = row.matchedExamItems || [];
+        const shown = items.slice(0, 3);
+        const rest = items.length - shown.length;
+        const tags = shown.map((item: string) =>
+          h(NTag, { type: 'warning', size: 'small', bordered: false }, () => item)
+        );
+        if (rest > 0) tags.push(h(NTag, { type: 'info', size: 'small', bordered: false }, () => `+${rest}`));
+        return h('div', { class: 'flex flex-wrap gap-[4px]' }, tags);
+      },
     },
     {
       title: t('health.followMethod'),

@@ -295,10 +295,13 @@ public class HealthSyncService {
     @SuppressWarnings("unchecked")
     private List<HealthApiRecord> fetchExamRecords(String startDate, String endDate) {
         try {
+            // 体检系统日期区间为闭开 [start, end)，endCheckDate 当天不含；
+            // 单日(start==end)区间为空必返回 errno=-1。统一 end+1 天，保证含所选结束日。
+            String apiEndDate = java.time.LocalDate.parse(endDate).plusDays(1).toString();
             Map<String, String> signParams = new LinkedHashMap<>();
             signParams.put("appId", appId);
             signParams.put("startCheckDate", startDate);
-            signParams.put("endCheckDate", endDate);
+            signParams.put("endCheckDate", apiEndDate);
             String sign = generateSign(signParams, secret);
 
             String url = apiBaseUrl + "/health/physical/ai/get/record";
@@ -306,7 +309,7 @@ public class HealthSyncService {
             Map<String, Object> params = new HashMap<>();
             params.put("appId", appId);
             params.put("startCheckDate", startDate);
-            params.put("endCheckDate", endDate);
+            params.put("endCheckDate", apiEndDate);
             params.put("sign", sign);
 
             String response = restTemplate.postForObject(url, params, String.class);

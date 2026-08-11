@@ -250,16 +250,11 @@
       render: (row: CustomerAbnormalDetail) => {
         const items = row.abnormalItemNames || [];
         if (items.length === 0) return '-';
-        return h(
-          NSpace,
-          { size: 4, wrap: true },
-          {
-            default: () =>
-              items
-                .slice(0, 5)
-                .map((name: string) => h(NTag, { type: 'warning', size: 'small' }, { default: () => name })),
-          }
-        );
+        const shown = items.slice(0, 3);
+        const rest = items.length - shown.length;
+        const tags = shown.map((name: string) => h(NTag, { type: 'warning', size: 'small' }, { default: () => name }));
+        if (rest > 0) tags.push(h(NTag, { type: 'info', size: 'small' }, { default: () => `+${rest}` }));
+        return h(NSpace, { size: 4, wrap: true }, { default: () => tags });
       },
     },
     { title: '异常数', key: 'abnormalItems', width: 80 },
