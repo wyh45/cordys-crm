@@ -192,6 +192,15 @@
                 >开始 AI 解读</n-button
               >
               <n-button
+                type="success"
+                :loading="abnormalAssessing"
+                :disabled="!form.archiveId"
+                size="large"
+                round
+                @click="handleAbnormalTrend"
+                >历年异常对比</n-button
+              >
+              <n-button
                 type="warning"
                 :loading="assessingRisk"
                 :disabled="!form.archiveId"
@@ -264,6 +273,18 @@
             <n-spin size="large" />
             <p class="state-title">AI 正在分析体检数据...</p>
             <p class="state-desc">正在综合评估各项指标，生成个性化健康建议，请耐心等待</p>
+          </div>
+
+          <!-- Abnormal Trend Compare: streaming -->
+          <div v-if="abnormalAssessing || abnormalStreamText" class="abnormal-trend-section">
+            <div class="abnormal-trend-title">历年异常对比 · 身体评估与警告</div>
+            <n-alert v-if="abnormalAssessing" type="info" :bordered="false" style="margin-bottom: 12px">
+              AI 正在综合历年体检的异常指标变化进行身体评估，实时输出如下...
+            </n-alert>
+            <div class="abnormal-trend-body">{{ abnormalStreamText }}<span v-if="abnormalAssessing" class="stream-cursor" /></div>
+            <div v-if="!abnormalAssessing && abnormalStreamText" class="abnormal-trend-disclaimer">
+              以上解读由 AI 生成，仅供参考，具体诊疗请以医生意见为准。
+            </div>
           </div>
 
           <!-- Risk Assessment: streaming + results -->
@@ -668,6 +689,37 @@
   const riskStreamText = ref('');
   const riskResult = ref<any>(null);
   const selectedRiskTab = ref<string>('latest');
+
+  const abnormalAssessing = ref(false);
+  const abnormalStreamText = ref('');
+
+  async function handleAbnormalTrend() {
+    if (!form.archiveId || abnormalAssessing.value) return;
+    abnormalAssessing.value = true;
+    abnormalStreamText.value = '';
+    try {
+      await useSseStream({
+        url: '/front/health/ai/abnormal-trend-stream',
+        body: { archiveId: form.archiveId },
+        onData: (_event, payload) => {
+          abnormalStreamText.value += payload;
+        },
+        onDone: async () => {
+          await loadInterpretHistory();
+          await loadInterpretedStatus();
+        },
+        onError: (err) => {
+          Message.error(err);
+        },
+      });
+    } catch (error: any) {
+      if (error?.name !== 'AbortError') {
+        Message.error(error?.message || '历年异常对比解读失败');
+      }
+    } finally {
+      abnormalAssessing.value = false;
+    }
+  }
 
   const smsDialog = reactive({
     show: false,
@@ -1172,6 +1224,8 @@
     result.value = { results: {} };
     riskResult.value = null;
     riskStreamText.value = '';
+    abnormalAssessing.value = false;
+    abnormalStreamText.value = '';
     clearAiState();
   }
 
@@ -1474,6 +1528,51 @@
   }
   .result-structured {
     padding-top: 4px;
+  }
+  .abnormal-trend-section {
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid var(--divider-color);
+    border-radius: 8px;
+    background: var(--card-color);
+    .abnormal-trend-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-color-1);
+      margin-bottom: 12px;
+    }
+    .abnormal-trend-body {
+      white-space: pre-wrap;
+      font-size: 14px;
+      line-height: 1.9;
+      max-height: 420px;
+      overflow: auto;
+      color: var(--text-color-2);
+    }
+    .abnormal-trend-disclaimer {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-color-3);
+    }
+    .stream-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 14px;
+      background: var(--primary-color);
+      margin-left: 2px;
+      vertical-align: -2px;
+      animation: cursor-blink 1s infinite;
+    }
+  }
+  @keyframes cursor-blink {
+    0%,
+    50% {
+      opacity: 1;
+    }
+    51%,
+    100% {
+      opacity: 0;
+    }
   }
   .disease-header {
     display: flex;

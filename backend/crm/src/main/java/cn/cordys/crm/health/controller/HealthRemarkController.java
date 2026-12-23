@@ -1,6 +1,7 @@
 package cn.cordys.crm.health.controller;
 
 import cn.cordys.common.uid.IDGenerator;
+import cn.cordys.context.OrganizationContext;
 import cn.cordys.crm.health.domain.HealthFollowRecord;
 import cn.cordys.crm.health.domain.HealthRemark;
 import cn.cordys.security.SessionUtils;
@@ -46,6 +47,7 @@ public class HealthRemarkController {
         if (remark.getId() == null || remark.getId().isBlank()) {
             remark.setId(IDGenerator.nextStr());
             remark.setCreateUser(SessionUtils.getUserId());
+            remark.setOrganizationId(OrganizationContext.getOrganizationId());
             remark.setCreateTime(now);
             if (remark.getStatus() == null) {
                 remark.setStatus("PENDING");

@@ -129,6 +129,7 @@ public class HealthSyncService {
             // Step 2: 逐条处理每个体检号，查详情并存储
             int successCount = 0;
             int failCount = 0;
+            int skipCount = 0;
             for (HealthApiRecord record : records) {
                 try {
                     SyncStatus status = processSingleRecord(record);
@@ -136,9 +137,14 @@ public class HealthSyncService {
                         successCount++;
                     } else if (status == SyncStatus.FAILED) {
                         failCount++;
+                    } else if (status == SyncStatus.SKIPPED) {
+                        skipCount++;
                     }
                     // 每处理一条稍微休息一下，避免请求过快
                     Thread.sleep(500);
+                } catch (org.springframework.dao.DuplicateKeyException e) {
+                    log.debug("[HealthSync] Record {} already exists, skip", record.getWorkNo());
+                    skipCount++;
                 } catch (Exception e) {
                     log.error("[HealthSync] Failed to process record: {}", record.getWorkNo(), e);
                     failCount++;
@@ -147,7 +153,7 @@ public class HealthSyncService {
 
             result.setSuccessCount(successCount);
             result.setFailCount(failCount);
-            result.setMessage(String.format("成功 %d 条, 失败 %d 条", successCount, failCount));
+            result.setMessage(String.format("成功 %d 条, 跳过 %d 条(已同步), 失败 %d 条", successCount, skipCount, failCount));
             result.setStatus(SyncStatusEnum.COMPLETED.getValue());
             syncResults.put(result.getStartDate(), result);
             return result;
@@ -159,6 +165,20 @@ public class HealthSyncService {
             syncResults.put(result.getStartDate(), result);
             return result;
         }
+    }
+
+    /**
+     * WSL2 时钟偶发回拨会导致雪花 ID 生成拒绝 1 秒，等待后重试即可
+     */
+    public String nextIdSafe() {
+        for (int i = 0; i < 3; i++) {
+            try {
+                return IDGenerator.nextStr();
+            } catch (Exception e) {
+                try { Thread.sleep(1500); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+            }
+        }
+        return IDGenerator.nextStr();
     }
 
     /**
@@ -239,7 +259,7 @@ public class HealthSyncService {
 
         // 新建档案
         HealthArchive newArchive = new HealthArchive();
-        newArchive.setId(IDGenerator.nextStr());
+        newArchive.setId(nextIdSafe());
         newArchive.setCustomerName(record.getUserName());
         newArchive.setPhone(record.getMobileNo());
         newArchive.setGender("2".equals(record.getGenderId()) ? "女" : "男");
@@ -259,14 +279,14 @@ public class HealthSyncService {
     private void saveExamDetails(String archiveId, Long examDate, String examNo, List<ExamDetailItem> details) {
         for (ExamDetailItem item : details) {
             HealthExamination exam = new HealthExamination();
-            exam.setId(IDGenerator.nextStr());
+            exam.setId(nextIdSafe());
             exam.setCustomerId(archiveId);
             exam.setExamNo(examNo);
             exam.setExamDate(examDate);
             exam.setExamItem(item.getCheckIndexName());
             exam.setResultValue(item.getResultValue());
             exam.setReferenceRange(item.getTextRef());
-            exam.setIsAbnormal(AbnormalEvaluator.isAbnormal(item.getResultValue(), item.getTextRef(), item.getResultFlag()));
+            exam.setIsAbnormal(AbnormalEvaluator.isAbnormal(item.getCheckIndexName(), item.getResultValue(), item.getTextRef(), item.getResultFlag()));
             exam.setResultFlag(item.getResultFlag());
             exam.setCreateTime(System.currentTimeMillis());
             examMapper.insert(exam);
@@ -278,7 +298,7 @@ public class HealthSyncService {
      */
     private void createMapping(HealthApiRecord record, String archiveId) {
         HealthArchiveMapping mapping = new HealthArchiveMapping();
-        mapping.setId(IDGenerator.nextStr());
+        mapping.setId(nextIdSafe());
         mapping.setIdcardNo(StringUtils.isNotBlank(record.getIdcardNo()) ? record.getIdcardNo() : "UNKNOWN");
         mapping.setArchiveId(archiveId);
         mapping.setExamNo(record.getWorkNo());
@@ -418,7 +438,7 @@ public class HealthSyncService {
     /**
      * 生成签名：对参数按key升序排列，跳过空值，拼接k=v&k=v，最后加appSecret=xxx，MD5
      */
-    private String generateSign(Map<String, String> params, String appSecret) {
+    public String generateSign(Map<String, String> params, String appSecret) {
         try {
             List<Map.Entry<String, String>> entries = new ArrayList<>(params.entrySet());
             entries.sort(Map.Entry.comparingByKey());
@@ -547,15 +567,27 @@ public class HealthSyncService {
         }
 
         public Long getExamDateLong() {
-            // 从 workNo 解析体检日期（格式: yyyyMMdd...）
+            // workNo 两种格式：yyyyMMdd 前缀，或 "80"+yyMMdd+序号（如 80261028003 = 2026-10-28）
             if (workNo != null && workNo.length() >= 8) {
                 try {
-                    String dateStr = workNo.substring(0, 8);
                     SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
-                    return sdf.parse(dateStr).getTime();
-                } catch (Exception e) {
-                    return System.currentTimeMillis();
+                    sdf.setLenient(false);
+                    java.util.Date d = sdf.parse(workNo.substring(0, 8));
+                    if (d.getYear() + 1900 >= 1900 && d.getYear() + 1900 <= 2100) {
+                        return d.getTime();
+                    }
+                } catch (Exception ignored) {
                 }
+                try {
+                    String d6 = workNo.substring(2, 8); // yyMMdd
+                    int yy = Integer.parseInt(d6.substring(0, 2));
+                    int mm = Integer.parseInt(d6.substring(2, 4));
+                    int dd = Integer.parseInt(d6.substring(4, 6));
+                    return java.time.LocalDate.of(2000 + yy, mm, dd)
+                        .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+                } catch (Exception ignored) {
+                }
+                return System.currentTimeMillis();
             }
             return System.currentTimeMillis();
         }

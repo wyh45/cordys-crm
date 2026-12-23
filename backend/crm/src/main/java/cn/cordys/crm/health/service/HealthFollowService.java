@@ -1,6 +1,7 @@
 package cn.cordys.crm.health.service;
 
 import cn.cordys.common.uid.IDGenerator;
+import cn.cordys.context.OrganizationContext;
 import cn.cordys.crm.health.constant.ContactStatus;
 import cn.cordys.crm.health.domain.HealthFollowRecord;
 import cn.cordys.crm.health.domain.HealthRemark;
@@ -126,6 +127,7 @@ public class HealthFollowService {
             remind.setSource("PHONE_FOLLOW");
             remind.setStatus("PENDING");
             remind.setCreateUser(SessionUtils.getUserId());
+            remind.setOrganizationId(OrganizationContext.getOrganizationId());
             remind.setCreateTime(now);
             remind.setUpdateTime(now);
             remarkMapper.insert(remind);

@@ -206,6 +206,7 @@
     batchCheckActionStatus,
     batchInterpretationStatus,
     evaluateFollowRules,
+    getFollowRulePage,
     getHealthFollowRecordsByArchive,
     getInterpretationHistory,
     getLastInterpretation,
@@ -230,7 +231,20 @@
   const pageSize = ref(20);
   const selectedRuleNames = ref<string[]>([]);
 
-  const allRuleNames = computed(() => [...new Set(matchedArchives.value.map((a) => a.ruleName || '').filter(Boolean))]);
+  const enabledRuleNames = ref<string[]>([]);
+  const allRuleNames = computed(() => [
+    ...new Set([...enabledRuleNames.value, ...matchedArchives.value.map((a) => a.ruleName || '').filter(Boolean)]),
+  ]);
+
+  async function loadEnabledRules() {
+    try {
+      const res: any = await getFollowRulePage({ keyword: '', page: 1, pageSize: 100 });
+      const rows = Array.isArray(res) ? res : res?.list || res?.records || [];
+      enabledRuleNames.value = rows.filter((r: any) => r.enabled && r.name).map((r: any) => r.name as string);
+    } catch (e) {
+      console.error('[follow] load enabled rules failed:', e);
+    }
+  }
 
   interface MergedArchive {
     archiveId: string;
@@ -801,6 +815,7 @@
   }
 
   async function loadMatchedArchives() {
+    loadEnabledRules();
     try {
       const res: any = await evaluateFollowRules();
       matchedArchives.value = res || [];

@@ -2,6 +2,9 @@ package cn.cordys.crm.health.controller;
 
 import cn.cordys.crm.health.domain.HealthArchive;
 import cn.cordys.crm.health.domain.HealthExamination;
+import cn.cordys.crm.health.service.HealthHistoryService;
+import cn.cordys.crm.health.service.HealthOpenReportService;
+import cn.cordys.crm.health.service.HealthTrendAiService;
 import cn.cordys.crm.health.util.AbnormalEvaluator;
 import cn.cordys.mybatis.BaseMapper;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,6 +28,12 @@ public class HealthExaminationController {
 
     @Resource
     private BaseMapper<HealthArchive> archiveMapper;
+
+    @Resource
+    private HealthHistoryService healthHistoryService;
+
+    @Resource
+    private HealthTrendAiService healthTrendAiService;
 
     /**
      * 异常指标分级统计
@@ -53,12 +62,14 @@ public class HealthExaminationController {
         List<CustomerAbnormalStat> byCustomer = getAbnormalStatByCustomer(startDate, endDate);
         resp.setByCustomer(byCustomer);
 
-        // 总体统计
+        // 总体统计（异常率按客户口径：异常客户数 / 有体检记录的客户数）
         long totalExams = examMapper.countByExample(new HealthExamination());
         long abnormalExams = countAbnormalExams(startDate, endDate);
+        long totalCustomers = countDistinctCustomers(startDate, endDate);
         resp.setTotalExamRecords(totalExams);
+        resp.setTotalCustomers(totalCustomers);
         resp.setAbnormalExamRecords(abnormalExams);
-        resp.setAbnormalRate(totalExams > 0 ? Math.round((double) abnormalExams / totalExams * 10000) / 100.0 : 0.0);
+        resp.setAbnormalRate(totalCustomers > 0 ? Math.round((double) abnormalExams / totalCustomers * 10000) / 100.0 : 0.0);
         resp.setDailySync(getDailySyncStats());
 
         return resp;
@@ -221,14 +232,8 @@ public class HealthExaminationController {
 
     private long countAbnormalExams(Long startDate, Long endDate) {
         // 统计有异常记录的独立客户数（去重）
-        HealthExamination example = new HealthExamination();
-        List<HealthExamination> all = examMapper.select(example);
-        if (all == null) return 0;
-
         Set<String> abnormalCustomers = new HashSet<>();
-        for (HealthExamination exam : all) {
-            if (startDate != null && exam.getExamDate() != null && exam.getExamDate() < startDate) continue;
-            if (endDate != null && exam.getExamDate() != null && exam.getExamDate() > endDate) continue;
+        for (HealthExamination exam : filteredExams(startDate, endDate)) {
             if (isExamAbnormal(exam) && exam.getCustomerId() != null) {
                 abnormalCustomers.add(exam.getCustomerId());
             }
@@ -236,8 +241,28 @@ public class HealthExaminationController {
         return abnormalCustomers.size();
     }
 
+    private long countDistinctCustomers(Long startDate, Long endDate) {
+        Set<String> customers = new HashSet<>();
+        for (HealthExamination exam : filteredExams(startDate, endDate)) {
+            if (exam.getCustomerId() != null) customers.add(exam.getCustomerId());
+        }
+        return customers.size();
+    }
+
+    private List<HealthExamination> filteredExams(Long startDate, Long endDate) {
+        List<HealthExamination> all = examMapper.select(new HealthExamination());
+        if (all == null) return List.of();
+        List<HealthExamination> filtered = new ArrayList<>();
+        for (HealthExamination exam : all) {
+            if (startDate != null && exam.getExamDate() != null && exam.getExamDate() < startDate) continue;
+            if (endDate != null && exam.getExamDate() != null && exam.getExamDate() > endDate) continue;
+            filtered.add(exam);
+        }
+        return filtered;
+    }
+
     private boolean isExamAbnormal(HealthExamination e) {
-        return Boolean.TRUE.equals(AbnormalEvaluator.isAbnormal(e.getResultValue(), e.getReferenceRange(), e.getResultFlag()));
+        return Boolean.TRUE.equals(AbnormalEvaluator.isAbnormal(e.getExamItem(), e.getResultValue(), e.getReferenceRange(), e.getResultFlag()));
     }
 
     @GetMapping("/abnormal/customers")
@@ -389,6 +414,42 @@ public class HealthExaminationController {
         private Long syncTime;
     }
 
+    /**
+     * 同步客户历史体检数据（按身份证号拉取历次体检，幂等去重并修正体检日期）
+     */
+    @PostMapping("/history/sync")
+    @Operation(summary = "同步客户历史体检数据")
+    public Map<String, Object> syncHistory(@RequestBody Map<String, String> params) {
+        String id = params.get("id");
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("缺少档案ID");
+        }
+        return healthHistoryService.syncHistory(id);
+    }
+
+    /**
+     * 按指标聚合客户历次体检数值（时间升序），供柱状图对比
+     */
+    @GetMapping("/trend/{archiveId}")
+    @Operation(summary = "客户指标历次趋势数据")
+    public List<Map<String, Object>> trend(@PathVariable String archiveId) {
+        List<Map<String, Object>> items = healthHistoryService.getTrend(archiveId);
+        // 影像项目名单与小程序 PDF 共用，两处的影像记录表才能保持一致
+        for (Map<String, Object> item : items) {
+            item.put("imaging", HealthOpenReportService.isImagingItem(String.valueOf(item.get("itemName"))));
+        }
+        return items;
+    }
+
+    /**
+     * 指标趋势 AI 解读（组装历次数据调 Qwen 模型，输出趋势总结/健康提示/复查建议）
+     */
+    @PostMapping("/trend/interpret")
+    @Operation(summary = "指标趋势 AI 解读")
+    public Map<String, Object> interpretTrend(@RequestBody Map<String, String> params) {
+        return healthTrendAiService.interpretTrend(params.get("archiveId"), params.get("itemName"));
+    }
+
     // ====== Response DTOs ======
 
     @lombok.Data
@@ -396,6 +457,7 @@ public class HealthExaminationController {
         private List<ExamItemStat> byItem;
         private List<CustomerAbnormalStat> byCustomer;
         private long totalExamRecords;
+        private long totalCustomers;
         private long abnormalExamRecords;
         private double abnormalRate; // 百分比
         private List<DailySyncStat> dailySync;

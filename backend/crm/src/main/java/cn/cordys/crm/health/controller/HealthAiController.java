@@ -8,6 +8,7 @@ import cn.cordys.crm.health.domain.HealthFollowRule;
 import cn.cordys.crm.health.domain.HealthPushRecord;
 import cn.cordys.crm.health.service.HealthAiService;
 import cn.cordys.crm.health.service.HealthArchiveService;
+import cn.cordys.crm.health.service.HealthTrendAiService;
 import cn.cordys.crm.system.utils.SmsSender;
 import cn.cordys.mybatis.BaseMapper;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,6 +32,9 @@ public class HealthAiController {
 
     @Resource
     private HealthArchiveService archiveService;
+
+    @Resource
+    private HealthTrendAiService healthTrendAiService;
 
     @Resource
     private BaseMapper<HealthArchive> archiveMapper;
@@ -235,6 +239,15 @@ public class HealthAiController {
         response.put("results", results);
         if (patientPhone != null) response.put("patientPhone", patientPhone);
         return response;
+    }
+
+    @PostMapping("/abnormal-trend-stream")
+    @Operation(summary = "历年异常指标对比身体评估（SSE流式输出，直连Qwen）")
+    public SseEmitter abnormalTrendStream(@RequestBody Map<String, String> params) {
+        String archiveId = params.get("archiveId");
+        SseEmitter emitter = new SseEmitter(180000L);
+        healthTrendAiService.streamInterpretAbnormalTrend(archiveId, emitter);
+        return emitter;
     }
 
     @PostMapping("/interpret-stream")

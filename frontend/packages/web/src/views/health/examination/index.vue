@@ -4,8 +4,9 @@
       <div class="px-[16px] pb-[16px] pt-[20px]">
         <div class="stat-row">
           <div class="stat-card stat-primary">
-            <div class="stat-label">体检数据总数</div>
-            <div class="stat-value">{{ statData?.totalExamRecords ?? '-' }}</div>
+            <div class="stat-label">体检客户数</div>
+            <div class="stat-value">{{ statData?.totalCustomers ?? '-' }}</div>
+            <div class="stat-sub">共 {{ statData?.totalExamRecords ?? 0 }} 条检查记录</div>
           </div>
           <div class="stat-card stat-warning">
             <div class="stat-label">异常客户数</div>
@@ -52,7 +53,13 @@
           />
           <n-select v-model:value="sortBy" :options="sortOptions" style="width: 200px" @update:value="fetchData" />
           <n-button type="primary" :loading="loading" @click="fetchData">{{ t('common.search') }}</n-button>
-          <n-date-picker v-model:value="syncDate" type="date" style="width: 160px" :is-date-disabled="(ts) => ts > Date.now()" />
+          <n-date-picker
+            v-model:value="syncRange"
+            type="daterange"
+            clearable
+            style="width: 260px"
+            :is-date-disabled="(ts) => ts > Date.now()"
+          />
           <n-button type="warning" :loading="syncing" @click="handleSync">同步数据</n-button>
         </n-space>
 
@@ -157,7 +164,7 @@
   const pageSize = ref(20);
   const sortBy = ref('abnormalItems');
   const syncing = ref(false);
-  const syncDate = ref<number | null>(Date.now() - 86400000);
+  const syncRange = ref<[number, number] | null>([Date.now() - 86400000, Date.now()]);
   const keyword = ref<string | null>(null);
   const ageMin = ref<number | null>(null);
   const ageMax = ref<number | null>(null);
@@ -383,16 +390,24 @@
   }
 
   async function handleSync() {
-    if (!syncDate.value) return;
+    if (!syncRange.value) {
+      message.warning('请选择同步日期范围');
+      return;
+    }
     syncing.value = true;
     try {
-      const d = dayjs(syncDate.value).format('YYYY-MM-DD');
+      const [startTs, endTs] = syncRange.value;
+      const start = dayjs(startTs).format('YYYY-MM-DD');
+      const end = dayjs(endTs).format('YYYY-MM-DD');
       const base = import.meta.env.VITE_API_BASE_URL || 'api';
-      const resp = await fetch(`/${base}/health/sync/sync-day?date=${d}`, { method: 'POST' });
+      const resp = await fetch(`/${base}/health/sync/sync?startDate=${start}&endDate=${end}`, {
+        method: 'POST',
+      });
       const json = await resp.json();
       if (json.code === 100200) {
         message.success(`同步完成: ${json.data?.message || 'OK'}`);
         await fetchData();
+        fetchStat();
       } else {
         message.error(json.message || '同步失败');
       }
@@ -451,6 +466,11 @@
     font-size: 24px;
     font-weight: 600;
     color: var(--text-color-1, #333);
+  }
+  .stat-sub {
+    font-size: 12px;
+    color: var(--text-color-3, #999);
+    margin-top: 4px;
   }
   .stat-sync-list {
     display: flex;

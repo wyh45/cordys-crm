@@ -170,12 +170,29 @@ public class HealthFollowRuleService {
         if (watchItems.isEmpty()) return false;
 
         long matchedCount = exams.stream()
-            .filter(e -> e.getExamItem() != null && watchItems.stream()
-                .anyMatch(w -> e.getExamItem().contains(w)))
+            .filter(e -> watchItems.stream()
+                .anyMatch(w -> keywordMatches(e.getExamItem(), e.getResultValue(), w)))
             .count();
 
         int threshold = rule.getMinAbnormalCount() != null ? rule.getMinAbnormalCount() : 1;
         return matchedCount >= threshold;
+    }
+
+    /**
+     * 关键词匹配检查项名称或结果文本；长关键词（>=3字）直接包含失败时
+     * 退化为任一相邻二字子串命中（如"肺结节"可命中"右肺见实性结节影"）
+     */
+    static boolean keywordMatches(String examItem, String resultValue, String keyword) {
+        String item = examItem == null ? "" : examItem;
+        String value = resultValue == null ? "" : resultValue;
+        if (item.contains(keyword) || value.contains(keyword)) return true;
+        if (keyword.length() >= 3) {
+            for (int i = 0; i + 2 <= keyword.length(); i++) {
+                String gram = keyword.substring(i, i + 2);
+                if (item.contains(gram) || value.contains(gram)) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -355,12 +372,11 @@ public class HealthFollowRuleService {
                 Set<String> seen = new HashSet<>();
                 List<String> matchedItems = new ArrayList<>();
                 for (HealthExamination exam : exams) {
-                    if (exam.getExamItem() == null) continue;
                     boolean nameMatched = watchItems.isEmpty()
-                        || watchItems.stream().anyMatch(w -> exam.getExamItem().contains(w));
+                        || watchItems.stream().anyMatch(w -> keywordMatches(exam.getExamItem(), exam.getResultValue(), w));
                     if (!nameMatched) continue;
                     if (!Boolean.TRUE.equals(AbnormalEvaluator.isAbnormal(
-                            exam.getResultValue(), exam.getReferenceRange(), exam.getResultFlag()))) continue;
+                            exam.getExamItem(), exam.getResultValue(), exam.getReferenceRange(), exam.getResultFlag()))) continue;
                     if (seen.add(exam.getExamItem())) {
                         matchedItems.add(exam.getExamItem());
                     }

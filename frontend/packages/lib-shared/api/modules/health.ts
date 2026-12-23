@@ -22,6 +22,7 @@ import {
   GetHealthExamAbnormalCustomersUrl,
   GetHealthExamAbnormalStatUrl,
   GetHealthExaminationsUrl,
+  GetHealthExamTrendUrl,
   GetHealthFollowListUrl,
   GetHealthFollowUrl,
   GetHealthHistoryUrl,
@@ -65,6 +66,8 @@ import {
   SaveHealthKnowledgeUrl,
   SaveHealthVaccinationUrl,
   SyncHealthArchiveUrl,
+  SyncHealthHistoryUrl,
+  TrendInterpretUrl,
   UpdateHealthArchiveUrl,
 } from '@lib/shared/api/requrls/health';
 import type { CommonList } from '@lib/shared/models/common';
@@ -170,11 +173,46 @@ export interface HealthExamination {
   examNo?: string;
   examDate?: number;
   examItem?: string;
+  itemCode?: string;
+  unit?: string;
   resultValue?: string;
   referenceRange?: string;
   isAbnormal?: boolean;
   resultFlag?: string;
   createTime?: string;
+}
+
+export interface ExamTrendPoint {
+  examDate: number;
+  examNo?: string;
+  resultValue: string;
+  numeric: number | null;
+  unit?: string;
+  referenceRange?: string;
+  resultFlag?: string;
+  isAbnormal?: boolean;
+}
+
+export interface ExamTrendItem {
+  itemName: string;
+  unit: string;
+  refLow: number | null;
+  refHigh: number | null;
+  numericCount: number;
+  imaging?: boolean;
+  points: ExamTrendPoint[];
+}
+
+export interface HistorySyncResult {
+  examCount: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+}
+
+export interface TrendInterpretResult {
+  itemName: string;
+  interpretation: string;
 }
 
 // 体检异常统计相关类型
@@ -206,6 +244,7 @@ export interface HealthExamAbnormalStat {
   byItem: ExamItemStat[];
   byCustomer: CustomerAbnormalStat[];
   totalExamRecords: number;
+  totalCustomers: number;
   abnormalExamRecords: number;
   abnormalRate: number;
   dailySync: DailySyncStat[];
@@ -534,6 +573,21 @@ export default function useHealthApi(CDR: CordysAxios) {
     return CDR.post<{ list: any[]; total: number }>({ url: GetExamCustomerPageUrl, data });
   }
 
+  // 同步客户历史体检数据（按身份证拉历次体检）
+  function syncHealthHistory(id: string) {
+    return CDR.post<HistorySyncResult>({ url: SyncHealthHistoryUrl, data: { id } });
+  }
+
+  // 按指标聚合客户历次体检数值（供柱状图对比）
+  function getHealthExamTrend(archiveId: string) {
+    return CDR.get<ExamTrendItem[]>({ url: `${GetHealthExamTrendUrl}/${archiveId}` });
+  }
+
+  // 指标趋势 AI 解读
+  function interpretTrendExam(archiveId: string, itemName: string) {
+    return CDR.post<TrendInterpretResult>({ url: TrendInterpretUrl, data: { archiveId, itemName } });
+  }
+
   // 获取体检异常统计
   function getHealthExamAbnormalStat(data: HealthExamAbnormalParams) {
     return CDR.get<HealthExamAbnormalStat>({ url: GetHealthExamAbnormalStatUrl, params: data });
@@ -796,6 +850,9 @@ export default function useHealthApi(CDR: CordysAxios) {
     syncHealthArchive,
     // 体检客户列表
     getExamCustomerPage,
+    getHealthExamTrend,
+    syncHealthHistory,
+    interpretTrendExam,
     // 体检数据同步
     triggerHealthSync,
     triggerHealthSyncDay,

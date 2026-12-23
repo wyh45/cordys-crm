@@ -24,6 +24,46 @@
 
         <n-spin :show="loading">
           <n-tabs v-if="examGroups.length > 0" v-model:value="activeTab" type="line" style="margin-top: 16px">
+            <n-tab-pane name="trend" :tab="t('health.trendCompare')">
+              <div v-if="activeTab === 'trend'" class="trend-pane">
+                <n-space align="center" :size="12" style="margin-bottom: 12px">
+                  <n-select
+                    v-model:value="selectedTrendItem"
+                    filterable
+                    :options="trendOptions"
+                    :placeholder="t('health.trendSelectItem')"
+                    :loading="trendLoading"
+                    style="width: 280px"
+                  />
+                  <n-space align="center" :size="6">
+                    <n-switch v-model:value="onlyAbnormalTrend" size="small" />
+                    <span class="trend-filter-label">{{ t('health.trendOnlyAbnormal') }}</span>
+                  </n-space>
+                  <n-button type="warning" :loading="syncingHistory" @click="handleSyncHistory">
+                    {{ t('health.syncHistory') }}
+                  </n-button>
+                  <n-button
+                    type="primary"
+                    ghost
+                    :disabled="!currentTrendItem"
+                    :loading="interpreting"
+                    @click="handleInterpretTrend"
+                  >
+                    {{ t('health.trendAiInterpret') }}
+                  </n-button>
+                </n-space>
+                <TrendChart v-if="currentTrendItem" :key="selectedTrendItem" :item="currentTrendItem" />
+                <n-empty v-else :description="t('health.trendNoData')" style="margin-top: 40px" />
+                <div v-if="trendInterpretation" class="trend-interpret-card">
+                  <div class="trend-interpret-title">
+                    {{ t('health.trendAiInterpret') }}{{ currentTrendItem ? ` · ${currentTrendItem.itemName}` : '' }}
+                  </div>
+                  <div class="trend-interpret-body">{{ trendInterpretation }}</div>
+                  <div class="trend-interpret-disclaimer">{{ t('health.trendAiDisclaimer') }}</div>
+                </div>
+                <TrendImagingTable :items="trendItems" :loading="trendLoading" />
+              </div>
+            </n-tab-pane>
             <n-tab-pane v-for="(g, idx) in examGroups" :key="g.date" :name="g.date" :tab="g.label">
               <n-data-table
                 :columns="columns"
@@ -48,15 +88,37 @@
 <script setup lang="ts">
   import { computed, h, ref, watch } from 'vue';
   import { useRoute, useRouter } from 'vue-router';
-  import { NButton, NDataTable, NEmpty, NH3, NIcon, NSpace, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
+  import {
+    NButton,
+    NDataTable,
+    NEmpty,
+    NH3,
+    NIcon,
+    NSelect,
+    NSpace,
+    NSpin,
+    NSwitch,
+    NTabPane,
+    NTabs,
+    NTag,
+    useMessage,
+  } from 'naive-ui';
   import { ArrowBackOutline } from '@vicons/ionicons5';
 
   import { useI18n } from '@lib/shared/hooks/useI18n';
 
   import CrmCard from '@/components/pure/crm-card/index.vue';
+  import TrendChart from './TrendChart.vue';
+  import TrendImagingTable from './TrendImagingTable.vue';
 
-  import type { HealthArchive, HealthExamination } from '@/api/modules';
-  import { getHealthArchive, getHealthExaminations } from '@/api/modules';
+  import type { ExamTrendItem, HealthArchive, HealthExamination } from '@/api/modules';
+  import {
+    getHealthArchive,
+    getHealthExaminations,
+    getHealthExamTrend,
+    interpretTrendExam,
+    syncHealthHistory,
+  } from '@/api/modules';
 
   import { HealthRouteEnum } from '@/enums/routeEnum';
 
@@ -68,7 +130,35 @@
   const loading = ref(false);
   const archive = ref<HealthArchive | null>(null);
   const exams = ref<HealthExamination[]>([]);
-  const activeTab = ref<number>(0);
+  const activeTab = ref<string | number>('trend');
+  const trendItems = ref<ExamTrendItem[]>([]);
+  const trendLoading = ref(false);
+  const syncingHistory = ref(false);
+  const selectedTrendItem = ref<string | null>(null);
+  const onlyAbnormalTrend = ref(false);
+  const interpreting = ref(false);
+  const trendInterpretation = ref('');
+
+  watch(selectedTrendItem, () => {
+    trendInterpretation.value = '';
+  });
+
+  const trendOptions = computed(() =>
+    trendItems.value
+      .filter((it) => it.numericCount >= 2)
+      .filter((it) => !onlyAbnormalTrend.value || it.points.some((p) => p.isAbnormal))
+      .map((it) => ({ label: `${it.itemName}（${it.numericCount}次）`, value: it.itemName }))
+  );
+
+  watch(onlyAbnormalTrend, () => {
+    if (selectedTrendItem.value && !trendOptions.value.some((o) => o.value === selectedTrendItem.value)) {
+      selectedTrendItem.value = trendOptions.value[0]?.value ?? null;
+    }
+  });
+
+  const currentTrendItem = computed(
+    () => trendItems.value.find((it) => it.itemName === selectedTrendItem.value) || null
+  );
 
   interface ExamGroup {
     date: number;
@@ -128,7 +218,7 @@
   });
 
   watch(examGroups, (gs) => {
-    if (gs.length > 0 && !gs.some((g) => g.date === activeTab.value)) {
+    if (gs.length > 0 && activeTab.value !== 'trend' && !gs.some((g) => g.date === activeTab.value)) {
       activeTab.value = gs[0].date;
     }
   });
@@ -206,7 +296,50 @@
     }
   }
 
+  async function fetchTrend() {
+    trendLoading.value = true;
+    try {
+      const data = await getHealthExamTrend(route.params.archiveId as string);
+      trendItems.value = Array.isArray(data) ? data : [];
+      if (!selectedTrendItem.value && trendOptions.value.length > 0) {
+        selectedTrendItem.value = trendOptions.value[0].value;
+      }
+    } catch (error: any) {
+      message.error(error?.message || t('common.loadFailed'));
+    } finally {
+      trendLoading.value = false;
+    }
+  }
+
+  async function handleSyncHistory() {
+    syncingHistory.value = true;
+    try {
+      const res = await syncHealthHistory(route.params.archiveId as string);
+      message.success(`${t('health.syncHistoryDone')}：${res.examCount}次 / 新增${res.inserted} / 更新${res.updated}`);
+      selectedTrendItem.value = null;
+      await Promise.all([fetchData(), fetchTrend()]);
+    } catch (error: any) {
+      message.error(error?.message || t('health.syncHistoryFailed'));
+    } finally {
+      syncingHistory.value = false;
+    }
+  }
+
+  async function handleInterpretTrend() {
+    if (!selectedTrendItem.value) return;
+    interpreting.value = true;
+    try {
+      const res = await interpretTrendExam(route.params.archiveId as string, selectedTrendItem.value);
+      trendInterpretation.value = res.interpretation;
+    } catch (error: any) {
+      message.error(error?.message || t('health.trendAiFailed'));
+    } finally {
+      interpreting.value = false;
+    }
+  }
+
   fetchData();
+  fetchTrend();
 </script>
 
 <style lang="less" scoped>
@@ -235,6 +368,32 @@
   .recall-abn.bad {
     color: #d03050;
     font-weight: 600;
+  }
+  .trend-filter-label {
+    font-size: 13px;
+    color: var(--text-color-3, #999);
+  }
+  .trend-interpret-card {
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid var(--border-color, #e0e0e6);
+    border-radius: 6px;
+    background-color: var(--card-color, #fafafc);
+  }
+  .trend-interpret-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .trend-interpret-body {
+    font-size: 14px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+  }
+  .trend-interpret-disclaimer {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-color-3, #999);
   }
   .new-abnormal-tip {
     margin-top: 8px;

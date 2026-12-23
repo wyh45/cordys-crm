@@ -32,6 +32,9 @@ export const DeleteHealthExaminationUrl = '/health/archive/examination/delete'; 
 
 // 随访记录
 export const GetExamCustomerPageUrl = '/health/examination/page'; // 体检客户分页列表
+export const SyncHealthHistoryUrl = '/health/examination/history/sync'; // 同步客户历史体检（按身份证）
+export const GetHealthExamTrendUrl = '/health/examination/trend'; // 指标历次趋势（GET /{archiveId}）
+export const TrendInterpretUrl = '/health/examination/trend/interpret'; // 指标趋势 AI 解读
 export const GetHealthFollowListUrl = '/health/follow/page'; // 随访记录列表
 export const GetHealthFollowUrl = '/health/follow/get'; // 随访记录详情
 export const SaveHealthFollowUrl = '/health/follow/save'; // 新建/更新随访（合并）

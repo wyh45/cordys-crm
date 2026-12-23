@@ -26,6 +26,12 @@ public class HealthExamination extends BaseModel {
     @Schema(description = "检查项目名称")
     private String examItem;
 
+    @Schema(description = "指标代码")
+    private String itemCode;
+
+    @Schema(description = "单位")
+    private String unit;
+
     @Schema(description = "检查结果值")
     private String resultValue;
 

@@ -187,4 +187,23 @@ export default {
   'health.unitMinute': 'Minute',
   'health.unitHour': 'Hour',
   'health.unitDay': 'Day',
+  'health.trendCompare': 'Trend',
+  'health.trendSelectItem': 'Select indicator',
+  'health.trendOnlyAbnormal': 'Abnormal only',
+  'health.syncHistory': 'Sync history',
+  'health.syncHistoryDone': 'History sync completed',
+  'health.syncHistoryFailed': 'History sync failed',
+  'health.trendNoData': 'No indicator with multiple numeric values yet. Try Sync history first',
+  'health.trendAiInterpret': 'AI Interpretation',
+  'health.trendAiFailed': 'AI interpretation failed',
+  'health.trendAiDisclaimer':
+    'The interpretation above is AI-generated for reference only. Follow the doctor for diagnosis and treatment.',
+  'health.trendImagingTitle': 'Imaging records',
+  'health.trendImagingNote':
+    'Only imaging items (ultrasound, radiology) that were ever abnormal are listed, grouped by item in ascending date order. Text is the original report wording; red marks an abnormal finding.',
+  'health.trendImagingDate': 'Exam date',
+  'health.trendImagingItem': 'Imaging item',
+  'health.trendImagingText': 'Report text',
+  'health.trendImagingAbnormal': 'Abnormal',
+  'health.trendImagingEmpty': 'No imaging item with abnormal findings yet',
 };

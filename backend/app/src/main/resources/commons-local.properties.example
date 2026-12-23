@@ -26,3 +26,11 @@ tencentcloud.sms.invite-template-id=your_template_id
 health.api.base-url=http://your-health-api
 health.api.app-id=your_app_id
 health.api.secret=your_secret
+
+# Health Open Report API (empty app-id/app-secret = every call rejected with 401)
+health.open.report.app-id=
+health.open.report.app-secret=
+# Health AI Trend
+health.ai.trend.base-url=http://your-model-gateway:31000
+health.ai.trend.api-key=
+health.ai.trend.model=Qwen3.8-27B
