@@ -8,7 +8,7 @@
         @update:value="scrollToSection"
       />
     </div>
-    <div class="help-content" ref="contentRef">
+    <div ref="contentRef" class="help-content">
       <div class="help-header">
         <h1>昊邦健康管理系统 — 使用手册</h1>
         <p class="help-subtitle">适用于体检中心客户健康管理、随访跟进与AI智能解读场景</p>
@@ -230,8 +230,35 @@
         <p>注：团队管理员只能管理<strong>本角色</strong>下的账号，无法越权操作其他团队的成员。</p>
       </section>
 
+      <section id="reportLog">
+        <h2>十一、报告调用记录</h2>
+        <p>小程序每调用一次「体检异常指标趋势报告」接口，系统都会自动记下一条调用记录。管理员进入 <strong>健康管理 → 调用记录</strong> 即可查询，用于核对小程序一方是否成功拿到报告。</p>
+        <p>该页面<strong>仅管理员可见</strong>；其他角色如需查看，由管理员在 <strong>系统 → 角色管理</strong> 中为其开通「小程序报告调用记录」权限。</p>
+
+        <h3>11.1 记录内容</h3>
+        <ul>
+          <li><strong>调用时间：</strong>小程序一方发起请求的时间</li>
+          <li><strong>客户姓名 / 身份证号：</strong>身份证号只显示脱敏后的号码；点击客户姓名可进入该客户的体检详情</li>
+          <li><strong>结果：</strong>成功或失败；失败时「失败原因」列显示具体原因（如签名校验失败、历史体检次数不足）</li>
+          <li><strong>送达状态：</strong>报告是否已完整发送给小程序一方</li>
+          <li><strong>体检次数 / 文件大小 / 耗时：</strong>报告包含的体检次数、PDF 大小和生成耗时</li>
+          <li><strong>来源 IP：</strong>发起调用的服务器地址</li>
+        </ul>
+
+        <h3>11.2 查询与筛选</h3>
+        <ul>
+          <li><strong>关键字：</strong>按客户姓名或身份证号搜索，回车或点击<strong>查询</strong></li>
+          <li><strong>结果：</strong>只看成功或只看失败的调用</li>
+          <li><strong>调用时间：</strong>选择日期范围</li>
+        </ul>
+        <p>选择结果或日期范围后列表自动刷新。点击<strong>重置</strong>清空全部条件。列表按调用时间由新到旧排列，可切换每页条数。</p>
+
+        <h3>11.3 关于送达状态</h3>
+        <p>报告生成后直接发送给小程序一方，系统<strong>不保存 PDF 文件</strong>，不占用服务器空间。「已送达」表示系统已把报告完整发出；「未送达」表示发送中途连接中断，小程序一方需要重新调用。</p>
+      </section>
+
       <section id="faq">
-        <h2>十一、常见问题</h2>
+        <h2>十二、常见问题</h2>
         <n-collapse>
           <n-collapse-item title="Q1: 为什么体检管理页面的数据变少了？" name="1">
             <p>检查筛选条件是否开启。点击筛选区域检查日期范围、年龄范围、风险评分范围是否限制了结果。关键词搜索框清空后回车刷新。如果仍无数据，检查同步日志确认体检数据是否成功拉取。</p>
@@ -257,6 +284,7 @@
 <script setup lang="ts">
   import { ref } from 'vue';
   import { NCollapse, NCollapseItem, NMenu, NTable } from 'naive-ui';
+
   import type { MenuOption } from 'naive-ui';
 
   const activeSection = ref('overview');
@@ -277,7 +305,8 @@
     { label: '系统管理功能', key: 'system-group', type: 'group', groupKey: 'system-group' },
     { label: '九、组织管理', key: 'org' },
     { label: '十、团队账号管理', key: 'team' },
-    { label: '十一、常见问题', key: 'faq', type: 'group', groupKey: 'faq-group' },
+    { label: '十一、报告调用记录', key: 'reportLog' },
+    { label: '十二、常见问题', key: 'faq', type: 'group', groupKey: 'faq-group' },
   ];
 
   function scrollToSection(key: string) {
