@@ -5,7 +5,7 @@
 
 ## Tech Stack
 - **Frontend**: Vue 3 (Composition API, `<script setup>`), Naive UI, TypeScript, Vite 7, pnpm monorepo
-- **Backend**: Java 21, Spring Boot 3.5.11, MyBatis (custom BaseMapper), Apache Shiro, Flyway
+- **Backend**: Java 21, Spring Boot 3.5.11, MyBatis (custom BaseMapper), Apache Shiro, Flyway（依赖在，但已禁用不执行）
 - **Database**: MySQL 9.6 (MariaDB), JDBC `root:wyh123@127.0.0.1:3306/cordys_crm`
 - **AI**: Dify API at `http://220.163.111.166/v1`, key `app-05l01mm5RV8dfxUJdIxY6ALG`
 
@@ -19,22 +19,24 @@ frontend/packages/web/src/enums/routeEnum.ts          — 路由枚举
 frontend/packages/web/src/views/health/               — 页面 + 组件
 frontend/packages/web/src/views/health/locale/        — i18n (zh-CN.ts, en-US.ts)
 backend/crm/src/main/java/cn/cordys/crm/health/       — 后端健康模块
-backend/crm/src/main/resources/migration/             — Flyway 迁移
+backend/crm/src/main/java/cn/cordys/crm/health/config/HealthSchemaMigrationRunner.java — 启动时执行加表加列 SQL
+backend/crm/src/main/resources/migration/             — Flyway 迁移文件（当前不会执行）
 ```
 
 ## Critical: BaseMapper Behavior
 - `BaseMapper.insert(entity)` 生成 INSERT 包含 **ALL entity fields**，不只是非 null 字段
 - `BaseMapper.updateById(entity)` 生成 UPDATE SET **ALL fields**
 - **给 entity 加字段但没有 DB column = SQL error "Unknown column"**
-- **解决方案**：先创建 Flyway migration 加列 → 再加 entity field → rebuild → restart
+- **解决方案**：先在 HealthSchemaMigrationRunner.sqls 加列 → 再加 entity field → rebuild → restart
 
-## Critical: Flyway Migrations
-- DB schema version: **9.0.0.1** (run `grep "Current version" backend log` to verify)
-- Migration files ONLY picked up if version > current schema version
-- Path: `backend/crm/src/main/resources/migration/<version>/ddl/V<version>_N__desc.sql`
-- Example: `migration/9.0.1/ddl/V9.0.1_1__health_lifestyle.sql`
-- `spring.flyway.baseline-on-migrate=true`, `spring.flyway.locations=classpath:migration`
-- 旧 migration 目录（1.5.0, 1.6.1 等）中的文件不会被 Flyway 执行（版本号低于 9.0.0.1）
+## Critical: 加表加列（Flyway 不执行）
+- Flyway 在本地和线上都不运行：`Application.java` 的 `@PropertySource` 不分环境都会加载 `commons-local.properties`，其中 `spring.flyway.enabled=false` 覆盖了 `commons.properties` 的 `true`
+- 放进 `migration/` 的新迁移文件不会执行（线上历史表 `cordys_crm_version` 停在 9.0.3.1）
+- **加表加列只认一个地方**：`HealthSchemaMigrationRunner.sqls` 数组末尾追加 SQL，启动时逐条执行，失败只打 warn、不中断启动
+  - 建表用 `CREATE TABLE IF NOT EXISTS ...`，补数据用 `INSERT ... SELECT ... WHERE NOT EXISTS`（幂等）
+  - `ALTER TABLE ... ADD COLUMN` 不幂等：第二次启动起会报 Duplicate column，日志里的 `alter skipped` 属正常
+  - 启动日志出现 `alter ok: <SQL>` 才算执行成功
+- **不要打开 Flyway**：未执行的迁移（如 9.0.4）会因列已存在而失败，可能导致启动不了；要启用先把迁移改成幂等或在历史表里标记为已执行
 
 ## Frontend Architecture
 - **API 三层结构**: lib-shared 定义 → web index.ts 重新导出 → 组件 import from `@/api/modules`
