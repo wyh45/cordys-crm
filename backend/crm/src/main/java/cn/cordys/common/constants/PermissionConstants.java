@@ -10,6 +10,7 @@ public class PermissionConstants {
     public static final String HEALTH_READ = "HEALTH:READ";
     public static final String HEALTH_ADD = "HEALTH:ADD";
     public static final String HEALTH_UPDATE = "HEALTH:UPDATE";
+    public static final String HEALTH_OPEN_REPORT_LOG = "HEALTH:OPEN_REPORT_LOG";
     /*------ end: HEALTH ------*/
 
     /*------ start: SYSTEM_ROLE ------*/

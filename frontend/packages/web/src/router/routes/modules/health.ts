@@ -83,6 +83,16 @@ const health: AppRouteRecordRaw = {
         permissions: ['HEALTH:READ'],
       },
     },
+    {
+      path: 'report-log',
+      name: HealthRouteEnum.HEALTH_REPORT_LOG,
+      component: () => import('@/views/health/reportLog/index.vue'),
+      meta: {
+        locale: 'menu.healthReportLog',
+        isTopMenu: true,
+        permissions: ['HEALTH:OPEN_REPORT_LOG'],
+      },
+    },
   ],
 };
 

@@ -39,7 +39,8 @@ public class HealthSchemaMigrationRunner implements ApplicationRunner {
             "ALTER TABLE health_examination MODIFY COLUMN result_value VARCHAR(2000)",
             "ALTER TABLE health_examination MODIFY COLUMN reference_range VARCHAR(2000)",
             "ALTER TABLE health_examination ADD COLUMN item_code VARCHAR(128) NULL",
-            "ALTER TABLE health_examination ADD COLUMN unit VARCHAR(64) NULL"
+            "ALTER TABLE health_examination ADD COLUMN unit VARCHAR(64) NULL",
+            "CREATE TABLE IF NOT EXISTS health_open_report_log (id VARCHAR(64) PRIMARY KEY, archive_id VARCHAR(64) NULL, customer_name VARCHAR(100) NULL, idcard_no VARCHAR(32) NULL, app_id VARCHAR(64) NULL, result VARCHAR(16) NOT NULL, fail_reason VARCHAR(500) NULL, delivered TINYINT(1) NOT NULL DEFAULT 0, exam_count INT NULL, file_size BIGINT NULL, cost_millis INT NULL, client_ip VARCHAR(64) NULL, create_user VARCHAR(64) NULL, update_user VARCHAR(64) NULL, create_time BIGINT NULL, update_time BIGINT NULL, INDEX idx_health_open_report_log_create_time (create_time))"
         };
         try (Connection conn = dataSource.getConnection(); Statement stmt = conn.createStatement()) {
             log.info("health schema migration on catalog={}", conn.getCatalog());

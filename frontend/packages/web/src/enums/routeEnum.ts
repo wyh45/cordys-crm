@@ -92,6 +92,7 @@ export enum HealthRouteEnum {
   HEALTH_KNOWLEDGE = 'healthKnowledge',
   HEALTH_AI = 'healthAi',
   HEALTH_REMARK = 'healthRemark',
+  HEALTH_REPORT_LOG = 'healthReportLog',
 }
 
 export enum FullPageEnum {

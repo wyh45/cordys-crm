@@ -86,3 +86,6 @@ export const HealthRemarkSaveUrl = '/health/remark/save'; // 新增/更新备注
 export const HealthRemarkDeleteUrl = '/health/remark/delete'; // 删除备注
 export const HealthRemarkDoneUrl = '/health/remark/done'; // 标记已处理
 export const HealthRemarkPendingCountUrl = '/health/remark/pending-count'; // 当前用户待办数量
+
+// 小程序报告调用记录
+export const HealthOpenReportLogPageUrl = '/health/report-log/page'; // 调用记录分页

@@ -8,6 +8,7 @@ export default {
   'menu.healthAi': 'AI解读',
   'menu.healthRemark': '备注事项',
   'menu.healthMessage': '消息管理',
+  'menu.healthReportLog': '调用记录',
 
   // 健康档案
   'health.archiveNo': '档案编号',

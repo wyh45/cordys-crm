@@ -46,6 +46,14 @@ class HealthOpenReportServiceTest {
             HealthOpenReportService.selectImagingRecords(trend));
     }
 
+    @Test
+    void masksOnlyWellFormedIdCardNumbers() {
+        assertEquals("530102********1234", HealthOpenReportService.mask("530102199001011234"));
+        assertEquals("530102********3", HealthOpenReportService.mask("530102900101123"));
+        assertEquals("", HealthOpenReportService.mask("5301021990010112"));
+        assertEquals("", HealthOpenReportService.mask(null));
+    }
+
     private static Map<String, Object> item(String name, Map<String, Object>... points) {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("itemName", name);

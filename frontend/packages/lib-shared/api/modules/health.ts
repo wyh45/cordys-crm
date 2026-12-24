@@ -43,6 +43,7 @@ import {
   HealthAiSummarizeSmsUrl,
   HealthFollowByArchiveUrl,
   HealthKnowledgeSearchUrl,
+  HealthOpenReportLogPageUrl,
   HealthPushCustomerUrl,
   HealthPushKnowledgeUrl,
   HealthPushPageUrl,
@@ -84,6 +85,38 @@ export interface HealthRemark {
   createTime?: number;
   updateTime?: number;
   source?: string;
+}
+
+export interface HealthOpenReportLog {
+  id: string;
+  archiveId?: string;
+  customerName?: string;
+  idcardNo?: string;
+  appId?: string;
+  result?: string;
+  failReason?: string;
+  delivered?: boolean;
+  examCount?: number;
+  fileSize?: number;
+  costMillis?: number;
+  clientIp?: string;
+  createTime?: number;
+}
+
+export interface HealthOpenReportLogPageRequest {
+  page?: number;
+  pageSize?: number;
+  keyword?: string;
+  result?: string;
+  startTime?: number;
+  endTime?: number;
+}
+
+export interface HealthOpenReportLogPage {
+  list: HealthOpenReportLog[];
+  total: number;
+  current: number;
+  pageSize: number;
 }
 
 export interface HealthArchive {
@@ -668,6 +701,11 @@ export default function useHealthApi(CDR: CordysAxios) {
     return CDR.post<{ count: number }>({ url: HealthRemarkPendingCountUrl });
   }
 
+  // 小程序报告调用记录
+  function getHealthOpenReportLogPage(data: HealthOpenReportLogPageRequest) {
+    return CDR.post<HealthOpenReportLogPage>({ url: HealthOpenReportLogPageUrl, data });
+  }
+
   // 记录短信推送
   function recordSmsPush(archiveId: string, followInterval: number) {
     return CDR.post({ url: `${RecordSmsPushUrl}/${archiveId}`, data: { followInterval } });
@@ -919,5 +957,6 @@ export default function useHealthApi(CDR: CordysAxios) {
     deleteHealthRemark,
     doneHealthRemark,
     getHealthRemarkPendingCount,
+    getHealthOpenReportLogPage,
   };
 }

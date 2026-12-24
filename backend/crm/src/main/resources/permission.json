@@ -714,6 +714,9 @@
           },
           {
             "id": "HEALTH:UPDATE"
+          },
+          {
+            "id": "HEALTH:OPEN_REPORT_LOG"
           }
         ]
       }

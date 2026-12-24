@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.cordys.crm.health.mapper.ExtHealthOpenReportLogMapper">
+
+    <select id="selectByCondition" resultType="cn.cordys.crm.health.domain.HealthOpenReportLog">
+        SELECT * FROM health_open_report_log
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (customer_name LIKE CONCAT('%', #{keyword}, '%') OR idcard_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="result != null and result != ''">
+                AND result = #{result}
+            </if>
+            <if test="startTime != null">
+                AND create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND create_time &lt;= #{endTime}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+</mapper>

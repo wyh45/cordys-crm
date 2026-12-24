@@ -8,6 +8,7 @@ export default {
   'menu.healthAi': 'AI Interpretation',
   'menu.healthRemark': 'Remarks',
   'menu.healthMessage': 'Message',
+  'menu.healthReportLog': 'API Call Logs',
 
   // Health Archive
   'health.archiveNo': 'Archive No.',

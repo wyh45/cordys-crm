@@ -61,7 +61,7 @@ public class HealthOpenReportService {
     @Resource
     private HealthSyncService healthSyncService;
 
-    public record TrendReport(String fileName, byte[] pdf) {
+    public record TrendReport(String fileName, byte[] pdf, String archiveId, int examCount, String customerName) {
     }
 
     public TrendReport generateTrendReport(String requestAppId, String timestamp, String sign, String name,
@@ -150,7 +150,8 @@ public class HealthOpenReportService {
             textOnlyItems.size());
 
         String fileStem = normalize(customerName);
-        return new TrendReport(fileStem.isEmpty() ? "体检趋势报告.pdf" : fileStem + "-体检趋势报告.pdf", pdf);
+        return new TrendReport(fileStem.isEmpty() ? "体检趋势报告.pdf" : fileStem + "-体检趋势报告.pdf", pdf,
+            archiveId, examDays.size(), customerName);
     }
 
     private void verifySign(String requestAppId, String timestamp, String sign, String name, String idcardNo) {
@@ -272,7 +273,10 @@ public class HealthOpenReportService {
             : DATE_FORMAT.format(Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate());
     }
 
-    private static String mask(String idcardNo) {
+    static String mask(String idcardNo) {
+        if (idcardNo == null || (idcardNo.length() != 15 && idcardNo.length() != 18)) {
+            return "";
+        }
         return idcardNo.substring(0, 6) + "********" + idcardNo.substring(14);
     }
 }
